@@ -1,11 +1,11 @@
 const statusText = document.querySelector('.response-status');
 const buttons = [...document.querySelectorAll('[data-response]')];
 function render(status) {
-  const messages = { pending: 'Aucune réponse enregistrée pour le moment.', confirmed: 'Votre réponse de démonstration : présent(e) avec joie.', declined: 'Votre réponse de démonstration : ne pourra pas venir.' };
+  const messages = { pending: 'Aucune réponse enregistrée pour le moment.', confirmed: 'Votre réponse : présent(e) avec joie.', declined: 'Votre réponse : ne pourra pas venir.' };
   statusText.textContent = messages[status] || messages.pending;
   buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.response === status)));
 }
-fetch('/api/demo-response').then(response => { if (!response.ok) throw Error(); return response.json(); }).then(data => render(data.status)).catch(() => { statusText.textContent = 'Impossible de charger la réponse. Vérifiez que le serveur local est démarré.'; });
+fetch('/api/demo-response').then(response => { if (!response.ok) throw Error(); return response.json(); }).then(data => render(data.status)).catch(() => { statusText.textContent = 'Impossible de charger la réponse. Veuillez réessayer.'; });
 buttons.forEach(button => button.addEventListener('click', async () => {
   buttons.forEach(item => item.disabled = true);
   statusText.textContent = 'Enregistrement…';

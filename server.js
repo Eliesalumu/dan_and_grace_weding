@@ -137,7 +137,8 @@ const server = http.createServer(async (req,res)=>{
   }
   if(route==='/api/pass' && method==='GET'){
    const g=guest(req);if(!g)return send(res,401,{error:'Invitation invalide ou révoquée.'});
-   const image=await QRCode.toDataURL(passFor(g),{margin:3,width:500,errorCorrectionLevel:'M'});
+   const origin=configuredPublicOrigin||'http://127.0.0.1:'+server.address().port;
+   const image=await QRCode.toDataURL(origin+'/workspace.html#pass='+passFor(g),{margin:4,width:600,errorCorrectionLevel:'M'});
    return send(res,200,{image});
   }
   if(route==='/api/floorplan' && method==='GET'){
@@ -161,7 +162,10 @@ const server = http.createServer(async (req,res)=>{
     return send(res,200,all.filter(g=>!q||normalize(g.name).includes(q)).map(publicGuest));
    }
    if(route==='/api/staff/resolve' && method==='POST'){
-    const x=await body(req), token=clean(x.token,200);
+    const x=await body(req);let token=clean(x.token,2048);
+    if(/^https?:\/\//i.test(token)){
+     try{const link=new URL(token),origin=configuredPublicOrigin||'http://127.0.0.1:'+server.address().port;if(link.origin!==origin||link.pathname!=='/workspace.html')throw Error();token=new URLSearchParams(link.hash.slice(1)).get('pass')||''}catch{token=''}
+    }
     const g=db.prepare('SELECT * FROM guests').all().find(item=>passFor(item)===token);
     if(!g||g.revoked)return send(res,404,{error:'Pass inconnu ou révoqué.'});
     return send(res,200,publicGuest(g));
@@ -231,15 +235,12 @@ const server = http.createServer(async (req,res)=>{
   if(method!=='GET'&&method!=='HEAD')return send(res,405,'Méthode non autorisée','text/plain; charset=utf-8');
   const file=route==='/'?'index.html':route.slice(1);
   if(!/^[\w.-]+$/.test(file))return send(res,404,'Introuvable','text/plain; charset=utf-8');
+  if(file==='qr-decoder.js')return fs.readFile(require.resolve('jsqr'),(err,data)=>err?send(res,404,'Introuvable','text/plain; charset=utf-8'):send(res,200,data,types['.js']));
   fs.readFile(path.join(__dirname,'public',file),(err,data)=>{
    if(err)return send(res,404,'Introuvable','text/plain; charset=utf-8');
    const ext=path.extname(file);
    const headers=file==='social-cover.jpg'?{'Cache-Control':'public, max-age=3600'}:(['.webp','.jpg','.png'].includes(ext)?{'Cache-Control':'private, max-age=3600'}:{});
    if(file==='index.html'||file==='invitation.html')return send(res,200,data.toString('utf8').replace('<!--SOCIAL_METADATA-->',socialMetadata(file)),types[ext],headers);
-   if(file==='workspace.html'&&onRender){
-    const page=data.toString('utf8').replace('ESPACE LOCAL · NON PRÊT POUR LES ENVOIS RÉELS','APERÇU EN LIGNE · DONNÉES TEMPORAIRES').replace('Démo locale : admin-demo ou protocole-demo selon l’espace choisi.','Utilisez le mot de passe défini par l’organisation.').replace('<strong>Test local :</strong> ce lien fonctionne uniquement sur cet ordinateur. Envoyé sur un autre appareil, il ne peut pas atteindre ce serveur local.','<strong>Aperçu temporaire :</strong> les invitations et les réponses peuvent être effacées lors d’un redémarrage.');
-    return send(res,200,page,types[ext],headers);
-   }
    return send(res,200,data,types[ext]||'application/octet-stream',headers);
   });
  } catch(error){if(error.status===400){if(!res.headersSent)send(res,400,{error:error.message});return}console.error('Erreur serveur:',error.message);if(!res.headersSent)send(res,500,{error:'Une erreur est survenue.'});}

@@ -5,7 +5,6 @@ form.addEventListener('submit',async e=>{
  try{const response=await fetch('/api/recover',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});const data=await response.json();if(!response.ok)throw Error(data.error);location.href='/invitation.html#invitation='+encodeURIComponent(data.token)}
  catch(error){message.textContent=error.message||'Impossible de retrouver votre invitation.'}
 });
-document.querySelector('#open-demo').addEventListener('click',()=>{location.href='/invitation.html#invitation=demo-elie'});
 fetch('/api/event').then(response=>{if(!response.ok)throw Error();return response.json()}).then(event=>{
  const put=(id,value)=>{document.querySelector('#'+id).textContent=value||''};
  put('home-date',new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Africa/Kinshasa'}).format(new Date(event.date)));

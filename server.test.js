@@ -34,6 +34,10 @@ test('parcours invité, administration et contrôle des conflits',async()=>{
  const png=PNG.sync.read(Buffer.from(pass.image.split(',')[1],'base64'));
  const qr=jsQR(new Uint8ClampedArray(png.data),png.width,png.height);
  assert.ok(qr,'Le QR généré doit pouvoir être décodé.');
+ const qrUrl=new URL(qr.data);assert.equal(qrUrl.origin,base);assert.equal(qrUrl.pathname,'/workspace.html');
+ const oldToken=new URLSearchParams(qrUrl.hash.slice(1)).get('pass');assert.ok(oldToken);
+ assert.equal((await call('/qr-decoder.js')).status,200);
+ assert.equal((await call('/api/staff/resolve',json('POST',{token:qr.data}))).status,401);
  const staffLogin=await call('/api/login',json('POST',{role:'staff',password:'protocole-demo'}));
  const protocolHeaders={Cookie:staffLogin.headers.get('set-cookie').split(';')[0]};
  const resolution=await call('/api/staff/resolve',json('POST',{token:qr.data},protocolHeaders));
@@ -44,12 +48,15 @@ test('parcours invité, administration et contrôle des conflits',async()=>{
  assert.equal(resolved.seat,3);
  assert.equal(resolved.rsvp,'confirmed');
  assert.equal(resolved.arrivedAt,null);
+ assert.equal((await call('/api/staff/resolve',json('POST',{token:oldToken},protocolHeaders))).status,200);
+ assert.equal((await call('/api/staff/resolve',json('POST',{token:'https://autre.example/workspace.html#pass='+oldToken},protocolHeaders))).status,404);
  assert.equal((await call('/api/admin/audit',{headers:protocolHeaders})).status,403);
  const [a,b]=await Promise.all([call('/api/staff/checkin',json('POST',{id:newGuest.guest.id},auth)),call('/api/staff/checkin',json('POST',{id:newGuest.guest.id},auth))]);
  assert.deepEqual([a.status,b.status].sort(),[200,409]);
  assert.equal((await call('/api/admin/undo-checkin',json('POST',{id:newGuest.guest.id,reason:''},auth))).status,400);
  assert.equal((await call('/api/admin/undo-checkin',json('POST',{id:newGuest.guest.id,reason:'Correction'},auth))).status,200);
  assert.equal((await call('/api/admin/revoke',json('POST',{id:newGuest.guest.id},auth))).status,200);
+ assert.equal((await call('/api/staff/resolve',json('POST',{token:qr.data},protocolHeaders))).status,404);
  assert.equal((await call('/api/me',{headers:{Authorization:'Bearer '+newGuest.token}})).status,401);
  const loginStaff=await call('/api/login',json('POST',{role:'staff',password:'protocole-demo'}));const staffCookie=loginStaff.headers.get('set-cookie').split(';')[0];
  assert.equal((await call('/api/admin/audit',{headers:{Cookie:staffCookie}})).status,403);
