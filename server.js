@@ -5,14 +5,17 @@ const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 const QRCode = require('qrcode');
 
-// Local demonstration only. The server deliberately binds to loopback.
+// Local use stays on loopback; Render requires a public listener and explicit credentials.
+const onRender=process.env.RENDER==='true';
 let configuredPublicOrigin=null;
-if(process.env.PUBLIC_BASE_URL){
- const base=new URL(process.env.PUBLIC_BASE_URL);
+const publicOrigin=process.env.PUBLIC_BASE_URL||(onRender?process.env.RENDER_EXTERNAL_URL:null);
+if(publicOrigin){
+ const base=new URL(publicOrigin);
  if(base.username||base.password||base.search||base.hash||base.pathname!=='/'||!['http:','https:'].includes(base.protocol))throw Error('PUBLIC_BASE_URL doit être une origine HTTP(S), sans chemin ni identifiants.');
  if(base.protocol!=='https:'&&!['localhost','127.0.0.1','[::1]'].includes(base.hostname))throw Error('PUBLIC_BASE_URL doit utiliser HTTPS hors environnement local.');
  configuredPublicOrigin=base.origin;
 }
+if(onRender&&(!configuredPublicOrigin||!process.env.DEMO_ADMIN_PASSWORD||!process.env.DEMO_STAFF_PASSWORD))throw Error('Sur Render, configurez une adresse publique et les deux mots de passe d’accès.');
 const db = new DatabaseSync(process.env.WEDDING_DB || path.join(__dirname, 'wedding-demo.sqlite'));
 db.exec(`PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -86,7 +89,7 @@ function guest(req) {
 }
 function sameOrigin(req) {
   const origin=req.headers.origin;
-  return !origin || origin === 'http://' + req.headers.host;
+  return !origin || origin === configuredPublicOrigin || (!onRender && origin === 'http://' + req.headers.host);
 }
 function limit(key) {
   const state=attempts.get(key) || {count:0,until:Date.now()+60000};
@@ -147,7 +150,7 @@ const server = http.createServer(async (req,res)=>{
    const expected=role==='admin'?(process.env.DEMO_ADMIN_PASSWORD||'admin-demo'):(process.env.DEMO_STAFF_PASSWORD||'protocole-demo');
    if(typeof x.password!=='string'||!crypto.timingSafeEqual(Buffer.from(hash(x.password)),Buffer.from(hash(expected))))return send(res,401,{error:'Identifiants incorrects.'});
    const id=random();sessions.set(id,{role,until:Date.now()+8*3600000});
-   return send(res,200,{role},undefined,{'Set-Cookie':'staff='+id+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800'});
+   return send(res,200,{role},undefined,{'Set-Cookie':'staff='+id+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800'+(onRender?'; Secure':'')});
   }
   if(route==='/api/logout' && method==='POST'){const id=/(?:^|; )staff=([^;]+)/.exec(req.headers.cookie||'')?.[1];sessions.delete(id);return send(res,200,{ok:true},undefined,{'Set-Cookie':'staff=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'});}
   if(route.startsWith('/api/staff/')||route.startsWith('/api/admin/')){
@@ -233,9 +236,13 @@ const server = http.createServer(async (req,res)=>{
    const ext=path.extname(file);
    const headers=file==='social-cover.jpg'?{'Cache-Control':'public, max-age=3600'}:(['.webp','.jpg','.png'].includes(ext)?{'Cache-Control':'private, max-age=3600'}:{});
    if(file==='index.html'||file==='invitation.html')return send(res,200,data.toString('utf8').replace('<!--SOCIAL_METADATA-->',socialMetadata(file)),types[ext],headers);
+   if(file==='workspace.html'&&onRender){
+    const page=data.toString('utf8').replace('ESPACE LOCAL · NON PRÊT POUR LES ENVOIS RÉELS','APERÇU EN LIGNE · DONNÉES TEMPORAIRES').replace('Démo locale : admin-demo ou protocole-demo selon l’espace choisi.','Utilisez le mot de passe défini par l’organisation.').replace('<strong>Test local :</strong> ce lien fonctionne uniquement sur cet ordinateur. Envoyé sur un autre appareil, il ne peut pas atteindre ce serveur local.','<strong>Aperçu temporaire :</strong> les invitations et les réponses peuvent être effacées lors d’un redémarrage.');
+    return send(res,200,page,types[ext],headers);
+   }
    return send(res,200,data,types[ext]||'application/octet-stream',headers);
   });
  } catch(error){if(error.status===400){if(!res.headersSent)send(res,400,{error:error.message});return}console.error('Erreur serveur:',error.message);if(!res.headersSent)send(res,500,{error:'Une erreur est survenue.'});}
 });
-if(require.main===module)server.listen(process.env.PORT||3003,'127.0.0.1',()=>console.log('Démonstration locale : http://127.0.0.1:'+(process.env.PORT||3003)));
+if(require.main===module)server.listen(process.env.PORT||3003,onRender?'0.0.0.0':'127.0.0.1',()=>console.log(onRender?'Serveur Render démarré.':'Démonstration locale : http://127.0.0.1:'+(process.env.PORT||3003)));
 module.exports=server;
