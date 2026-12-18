@@ -18,5 +18,5 @@ test('le diaporama charge les portraits et peut être mis en pause',async()=>{
  assert.match(slides[1].style.backgroundImage,/dan-grace-02.webp/);
  pause.click();
  assert.equal(pause.attrs['aria-pressed'],'true');
- assert.ok(images.includes('dan-grace-01.webp'));
+ assert.ok(images.includes('/dan-grace-01.webp'));
 });

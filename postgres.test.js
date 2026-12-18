@@ -17,7 +17,7 @@ test('PostgreSQL conserve les invitations, messages et états entre deux démarr
  async function login(base){const response=await call(base,'/api/login',json('POST',{role:'admin',password:'admin-demo'}));assert.equal(response.status,200);return {Cookie:response.headers.get('set-cookie').split(';')[0]}}
  try{
   let base=await start(),admin=await login(base);
-  let response=await call(base,'/api/admin/guests',json('POST',{name:'Invité durable',table:'Jasmin',seat:4},admin));assert.equal(response.status,201);const invite=await response.json(),guest={Authorization:'Bearer '+invite.token};
+  let response=await call(base,'/api/admin/guests',json('POST',{name:'Invité durable',title:'mr',partnerName:'Conjointe durable',partnerTitle:'mme',invitationType:'couple',table:'Jasmin',seat:4},admin));assert.equal(response.status,201);const invite=await response.json(),guest={Authorization:'Bearer '+invite.token};
   assert.equal((await call(base,'/api/guestbook',json('PUT',{message:'Tous nos vœux'},guest))).status,200);
   assert.equal((await call(base,'/api/staff/seated',json('POST',{id:invite.guest.id},admin))).status,409);
   assert.equal((await call(base,'/api/staff/checkin',json('POST',{id:invite.guest.id},admin))).status,200);
@@ -26,6 +26,8 @@ test('PostgreSQL conserve les invitations, messages et états entre deux démarr
   const qr=jsQR(new Uint8ClampedArray(png.data),png.width,png.height);assert.ok(qr);
   await stop();base=await start();admin=await login(base);
   const me=await (await call(base,'/api/me',{headers:guest})).json();assert.equal(me.guest.name,'Invité durable');assert.ok(me.guest.arrivedAt);assert.ok(me.guest.seatedAt);
+  assert.equal(me.guest.displayName,'Monsieur Invité durable et Madame Conjointe durable');
+  assert.equal((await (await call(base,'/api/admin/invitation-link',json('POST',{id:invite.guest.id},admin))).json()).token,invite.token);
   assert.equal((await (await call(base,'/api/guestbook',{headers:guest})).json()).message,'Tous nos vœux');
   const passToken=new URLSearchParams(new URL(qr.data).hash.slice(1)).get('pass');assert.equal((await call(base,'/api/staff/resolve',json('POST',{token:passToken},admin))).status,200);
   assert.equal((await call(base,'/api/admin/guest',json('PUT',{id:invite.guest.id,name:'Nom corrigé',table:'Jasmin',seat:6},admin))).status,200);

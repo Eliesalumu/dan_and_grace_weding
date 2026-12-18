@@ -1,0 +1,33 @@
+const {test,after}=require('node:test');
+const assert=require('node:assert/strict');
+process.env.WEDDING_DB=':memory:';
+const server=require('./server');
+after(()=>server.close());
+
+test('invitations nominatives individuelles et en couple, conservation et renouvellement des liens',async()=>{
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const base='http://127.0.0.1:'+server.address().port;
+ const call=(url,options={})=>fetch(base+url,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});
+ const json=(method,data,headers={})=>({method,headers,body:JSON.stringify(data)});
+ const login=async(role,password)=>{const r=await call('/api/login',json('POST',{role,password}));return {Cookie:r.headers.get('set-cookie').split(';')[0]}};
+ const admin=await login('admin','admin-demo'),staff=await login('staff','protocole-demo');
+ let r=await call('/api/admin/guests',json('POST',{name:'Jean Dupont',title:'mr',invitationType:'couple',partnerName:'Marie Dupont',partnerTitle:'mme',table:'Jasmin',seat:5},admin));assert.equal(r.status,201);
+ const invitation=await r.json();assert.equal(invitation.guest.displayName,'Monsieur Jean Dupont et Madame Marie Dupont');assert.equal(invitation.guest.guestCount,2);
+ const guest={Authorization:'Bearer '+invitation.token};
+ const me=await (await call('/api/me',{headers:guest})).json();assert.equal(me.guest.partnerName,'Marie Dupont');assert.equal(me.guest.title,'mr');
+ r=await call('/i/monsieur-jean-dupont-et-madame-marie-dupont');assert.equal(r.status,200);const html=await r.text();assert.match(html,/src="\/invitation\.js"/);assert.match(html,/href="\/invitation\.css"/);
+ assert.equal((await call('/api/admin/invitation-link',json('POST',{id:invitation.guest.id},staff))).status,403);
+ r=await call('/api/admin/invitation-link',json('POST',{id:invitation.guest.id},admin));assert.equal(r.status,200);assert.equal((await r.json()).token,invitation.token);
+ assert.equal((await call('/api/guestbook',json('PUT',{message:'Nos vœux à vous'},guest))).status,200);
+ const notes=await (await call('/api/admin/guestbook',{headers:admin})).json();assert.equal(notes[0].name,'Monsieur Jean Dupont et Madame Marie Dupont');
+ r=await call('/api/recover',json('POST',{name:'Marie Dupont',code:invitation.code}));assert.equal(r.status,200);const recovered=await r.json();assert.notEqual(recovered.token,invitation.token);
+ assert.equal((await call('/api/me',{headers:guest})).status,401);
+ r=await call('/api/admin/invitation-link',json('POST',{id:invitation.guest.id},admin));assert.equal((await r.json()).token,recovered.token);
+ assert.equal((await call('/api/admin/guest',json('PUT',{id:invitation.guest.id,name:'Jean Dupont',title:'mr',partnerName:'Marie Dupont',partnerTitle:'mme',table:'Jasmin',seat:5},admin))).status,200);
+ r=await call('/api/admin/guests',json('POST',{name:'Camille',title:'mme',invitationType:'couple',partnerName:'',partnerTitle:''},admin));assert.equal(r.status,400);
+ r=await call('/api/admin/invitation-link',json('POST',{id:'demo-elie'},admin));assert.equal(r.status,409);assert.equal((await r.json()).renewRequired,true);
+ assert.equal((await call('/api/me',{headers:{Authorization:'Bearer demo-elie'}})).status,200);
+ r=await call('/api/admin/invitation-link',json('POST',{id:'demo-elie',renew:true},admin));assert.equal(r.status,200);const renewed=await r.json();
+ assert.equal((await call('/api/me',{headers:{Authorization:'Bearer demo-elie'}})).status,401);
+ assert.equal((await call('/api/me',{headers:{Authorization:'Bearer '+renewed.token}})).status,200);
+});

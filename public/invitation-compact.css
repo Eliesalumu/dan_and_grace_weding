@@ -26,6 +26,8 @@
 .inv-ending{padding:45px 20px}
 .inv-ending>p{font-size:30px;margin:15px 0}
 .inv-ending .signature{margin-top:12px}
+.inv-hero-copy h1 i.full-recipient{display:block;font-size:clamp(33px,4vw,60px);line-height:1.1;overflow-wrap:anywhere}
+.pass strong{overflow-wrap:anywhere}
 @media(max-width:760px){
  .inv-hero{height:84svh;min-height:560px}
  .inv-information{grid-template-columns:1fr}

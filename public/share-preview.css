@@ -6,3 +6,9 @@
 .share-card strong{font-size:14px;color:#302e29}
 .share-card span,.share-example small{font-size:12px;line-height:1.5;color:#766e63}
 .share-example small{display:block;margin-top:10px}
+.named-invitation{display:block;max-width:500px;margin:18px 0;padding:16px 18px;background:#fffdfa;border:1px solid #d4c5ad;color:#594e3f;font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+.named-invitation:hover{text-decoration:underline;background:#f9f3e8}
+.form-grid select{display:block;width:100%;padding:14px;margin-top:8px;border:1px solid #d7cec1;background:white;font:14px var(--sans);color:#29251f}
+.partner-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;background:#f7f2e9;padding:0 16px 12px;border-left:3px solid #b49a76}
+.partner-fields p,#couple-seat-help{grid-column:1/-1;margin:0;color:#746b5e;font-size:12px;line-height:1.6}
+@media(max-width:760px){.partner-fields{grid-template-columns:1fr}.partner-fields p{grid-column:auto}}

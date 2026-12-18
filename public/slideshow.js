@@ -1,7 +1,7 @@
 (() => {
  const slides=[...document.querySelectorAll('.slide-image')],count=document.querySelector('.slide-count'),pause=document.querySelector('.slide-pause');
  if(slides.length<2)return;
- const photos=['dan-grace-01.webp','dan-grace-02.webp','dan-grace-03.webp','dan-grace-04.webp','dan-grace-05.webp'];
+ const photos=['/dan-grace-01.webp','/dan-grace-02.webp','/dan-grace-03.webp','/dan-grace-04.webp','/dan-grace-05.webp'];
  const loaded=new Map(),reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let index=0,timer,cleanup,paused=false,request=0,started=false;
  function load(i){
