@@ -279,6 +279,15 @@ const server = http.createServer(async (req,res)=>{
     if(!event.venue||!event.city)return send(res,400,{error:'Lieu et ville obligatoires.'});
     await setSetting('event',JSON.stringify(event));await audit(role,'configuration','événement');return send(res,200,event);
    }
+   if(route==='/api/admin/tables/availability' && method==='GET'){
+    const tables=await db.prepare('SELECT * FROM floor_tables ORDER BY name').all();
+    const occupied=await db.prepare('SELECT table_name,seat FROM guests WHERE table_name IS NOT NULL AND seat IS NOT NULL').all();
+    return send(res,200,tables.map(table=>{
+     const taken=new Set(occupied.filter(guest=>guest.table_name===table.name).map(guest=>guest.seat));
+     const availableSeats=Array.from({length:table.capacity},(_,i)=>i+1).filter(seat=>!taken.has(seat));
+     return {name:table.name,capacity:table.capacity,availableSeats};
+    }));
+   }
    if(route==='/api/admin/tables' && method==='GET')return send(res,200,await db.prepare('SELECT * FROM floor_tables ORDER BY name').all());
    if(route==='/api/admin/tables' && method==='POST'){
     const x=await body(req),name=clean(x.name),capacity=Number(x.capacity),shape=x.shape==='rectangle'?'rectangle':'round';

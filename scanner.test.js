@@ -3,14 +3,15 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 
-function setup(hash='',guestOverride={}){
- const elements=new Map(),calls=[],stored=new Map(),frames=[];let stopped=0;
- const el=()=>({hidden:false,value:'',textContent:'',dataset:{},style:{},elements:{role:{value:'admin'}},classList:{toggle(){},add(){},remove(){}},addEventListener(k,fn){this[k]=fn},querySelector(){return el()},querySelectorAll(){return []},append(){},replaceChildren(){},reset(){this.resetCalled=true},play:async()=>{},videoWidth:400,videoHeight:400,readyState:2,getContext:()=>({drawImage(){},getImageData:()=>({data:new Uint8ClampedArray(4),width:1,height:1})})});
+function setup(hash='',guestOverride={},options={}){
+ const elements=new Map(),calls=[],stored=new Map(),frames=[];let stopped=0,availabilityLoads=0;
+ const el=()=>({hidden:false,value:'',textContent:'',dataset:{},style:{},elements:{role:{value:'admin'}},classList:{toggle(){},add(){},remove(){}},addEventListener(k,fn){this[k]=fn},querySelector(){return el()},querySelectorAll(){return []},append(){},replaceChildren(){},focus(){this.focused=true},reset(){this.resetCalled=true},play:async()=>{},videoWidth:400,videoHeight:400,readyState:2,getContext:()=>({drawImage(){},getImageData:()=>({data:new Uint8ClampedArray(4),width:1,height:1})})});
  const $=s=>{if(!elements.has(s))elements.set(s,el());return elements.get(s)};
  const guest={id:'guest-1',name:'Camille',table:'Jasmin',seat:3,arrivedAt:null,...guestOverride};
- const context={document:{hidden:false,querySelector:$,querySelectorAll:()=>[],createElement:el,addEventListener(){}},window:{addEventListener(){}},location:{hash,pathname:'/workspace.html',search:'',origin:'https://mariage.example'},history:{replaceState(){}},sessionStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)},URLSearchParams,Date,Intl,Blob,URL,FormData:class{constructor(form){return new Map(form.testData||[['role','staff'],['password','secret']])}},confirm:()=>true,prompt:()=>null,navigator:{mediaDevices:{getUserMedia:async()=>({getTracks:()=>[{stop(){stopped++}}]})}},jsQR:()=>({data:'code-valid'}),requestAnimationFrame:fn=>frames.push(fn),setTimeout,fetch:async(url,options={})=>{calls.push({url,options});let data={};if(url==='/api/login')data={role:'staff'};if(url==='/api/staff/guests'||(url==='/api/admin/tables'&&!options.method))data=[];if(url==='/api/admin/guests')data={token:'invitation-token',code:'CODE',guest:{id:'12345678-abcd-4abc-8abc-123456789012',name:'Jean Dupont',partnerName:'Marie Dupont',displayName:'Monsieur Jean Dupont et Madame Marie Dupont'}};if(url==='/api/staff/resolve')data=guest;if(url==='/api/staff/checkin')data={...guest,arrivedAt:'2026-12-27T18:00:00Z'};if(url==='/api/staff/seated')data={...guest,arrivedAt:'2026-12-27T18:00:00Z',seatedAt:'2026-12-27T18:05:00Z'};return {ok:true,json:async()=>data}}};
- vm.runInNewContext(fs.readFileSync('public/workspace.js','utf8'),context);
- return {elements,calls,frames,stopped:()=>stopped};
+ const optionsConfig=options;
+ const context={document:{hidden:false,querySelector:$,querySelectorAll:()=>[],createElement:el,addEventListener(){}},window:{addEventListener(){}},location:{hash,pathname:'/workspace.html',search:'',origin:'https://mariage.example'},history:{replaceState(){}},sessionStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)},URLSearchParams,Date,Intl,Blob,URL,FormData:class{constructor(form){return new Map(form.testData||[['role','staff'],['password','secret']])}},confirm:()=>true,prompt:()=>null,navigator:{mediaDevices:{getUserMedia:async()=>({getTracks:()=>[{stop(){stopped++}}]})}},jsQR:()=>({data:'code-valid'}),requestAnimationFrame:fn=>frames.push(fn),setTimeout,fetch:async(url,options={})=>{calls.push({url,options});let data={};if(url==='/api/login')data={role:'staff'};if(url==='/api/staff/guests'||(url==='/api/admin/tables'&&!options.method))data=[];if(url==='/api/admin/tables/availability'){data=optionsConfig.availability?.[Math.min(availabilityLoads,optionsConfig.availability.length-1)]||[];availabilityLoads++}if(url==='/api/admin/guests'&&optionsConfig.conflict)return {ok:false,status:409,json:async()=>({error:'Place occupée'})};if(url==='/api/admin/guests')data={token:'invitation-token',code:'CODE',guest:{id:'12345678-abcd-4abc-8abc-123456789012',name:'Jean Dupont',partnerName:'Marie Dupont',displayName:'Monsieur Jean Dupont et Madame Marie Dupont'}};if(url==='/api/staff/resolve')data=guest;if(url==='/api/staff/checkin')data={...guest,arrivedAt:'2026-12-27T18:00:00Z'};if(url==='/api/staff/seated')data={...guest,arrivedAt:'2026-12-27T18:00:00Z',seatedAt:'2026-12-27T18:05:00Z'};return {ok:true,json:async()=>data}}};
+ vm.runInNewContext(fs.readFileSync('public/workspace.js','utf8')+'\nthis.testLoadTables=loadTableOptions;',context);
+ return {elements,calls,frames,loadTables:context.testLoadTables,stopped:()=>stopped};
 }
 test('le scanner lit et confirme un pass sans BarcodeDetector',async()=>{
  const ui=setup();await ui.elements.get('#scan-open').click();assert.equal(ui.elements.get('#scanner').hidden,false);
@@ -39,7 +40,7 @@ test('la création de table fonctionne après la fin de l’événement de soumi
  assert.ok(ui.calls.some(x=>x.url==='/api/admin/tables'&&x.options.method==='POST'));
 });
 test('la création d’un invité conserve son formulaire après la réponse du serveur',async()=>{
- const ui=setup(),form=ui.elements.get('#create-form');const event={preventDefault(){},currentTarget:form};
+ const ui=setup(),form=ui.elements.get('#create-form');form.testData=[['invitationType','individual'],['title','mr'],['name','Jean Dupont'],['table','__none__']];const event={preventDefault(){},currentTarget:form};
  const done=form.submit(event);event.currentTarget=null;await done;
  assert.equal(form.resetCalled,true);assert.equal(ui.elements.get('#created').hidden,false);
  assert.match(ui.elements.get('#created-link').value,/invitation-token/);
@@ -48,9 +49,27 @@ test('la création d’un invité conserve son formulaire après la réponse du 
 test('l’administration crée un couple et présente son lien sous les deux noms',async()=>{
  const ui=setup(),type=ui.elements.get('#invitation-type');type.value='couple';type.change();
  assert.equal(ui.elements.get('#partner-fields').hidden,false);assert.equal(ui.elements.get('#partner-name').required,true);
- const form=ui.elements.get('#create-form');form.testData=[['invitationType','couple'],['title','mr'],['name','Jean Dupont'],['partnerTitle','mme'],['partnerName','Marie Dupont']];
+ const form=ui.elements.get('#create-form');form.testData=[['invitationType','couple'],['title','mr'],['name','Jean Dupont'],['partnerTitle','mme'],['partnerName','Marie Dupont'],['table','__none__']];
  await form.submit({preventDefault(){},currentTarget:form});
  const request=JSON.parse(ui.calls.find(x=>x.url==='/api/admin/guests').options.body);assert.equal(request.partnerName,'Marie Dupont');
  assert.match(ui.elements.get('#created-name-link').textContent,/Monsieur Jean Dupont et Madame Marie Dupont/);
  assert.match(ui.elements.get('#created-link').value,/\/i\/jean-dupont-et-marie-dupont-12345678abcd#invitation-token/);
+});
+
+
+test('une place prise entre-temps recharge les options sans perdre le formulaire',async()=>{
+ const first=[{name:'Jasmin',capacity:2,availableSeats:[1,2]}],second=[{name:'Jasmin',capacity:2,availableSeats:[2]}];
+ const ui=setup('',{},{conflict:true,availability:[first,second]});await ui.loadTables();
+ const form=ui.elements.get('#create-form');form.testData=[['invitationType','individual'],['title','mme'],['name','Anne'],['table','table:Jasmin'],['seat','1']];
+ ui.elements.get('#create-table').value='table:Jasmin';ui.elements.get('#create-seat').value='1';
+ await form.submit({preventDefault(){},currentTarget:form});
+ assert.equal(form.resetCalled,undefined);assert.match(ui.elements.get('#create-message').textContent,/vient d’être attribué/);
+ assert.equal(ui.elements.get('#create-seat').value,'');assert.equal(ui.calls.filter(call=>call.url==='/api/admin/tables/availability').length,2);
+ const sent=JSON.parse(ui.calls.find(call=>call.url==='/api/admin/guests').options.body);assert.equal(sent.table,'Jasmin');assert.equal(sent.seat,'1');
+});
+
+test('un champ manquant affiche une indication claire avant envoi',async()=>{
+ const ui=setup(),form=ui.elements.get('#create-form');form.testData=[['invitationType','individual'],['title',''],['name','Anne'],['table','__none__']];
+ await form.submit({preventDefault(){},currentTarget:form});
+ assert.match(ui.elements.get('#create-message').textContent,/civilité/);assert.equal(ui.calls.some(call=>call.url==='/api/admin/guests'),false);
 });

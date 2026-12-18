@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s);
-const api=async(url,options={})=>{const response=await fetch(url,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const data=await response.json();if(!response.ok){const error=new Error(data.error||'Une erreur est survenue.');error.data=data;throw error}return data};
+const api=async(url,options={})=>{const response=await fetch(url,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const data=await response.json();if(!response.ok){const error=new Error(data.error||'Une erreur est survenue.');error.data=data;error.status=response.status;throw error}return data};
 let role='',guests=[],stream,scanning=false;
 let scanGeneration=0,pendingPass='';
 if(location.hash.startsWith('#pass=')){
@@ -83,29 +83,69 @@ $('#arrival-seated').addEventListener('click',async()=>{
 $('#arrival-next').addEventListener('click',()=>{$('#arrival-result').hidden=true;arrivalGuest=null;$('#scan-open').click()});
 function togglePartnerFields(){const couple=$('#invitation-type').value==='couple';$('#partner-fields').hidden=!couple;$('#couple-seat-help').hidden=!couple;$('#partner-name').required=couple;$('#partner-title').required=couple}
 $('#invitation-type').addEventListener('change',togglePartnerFields);togglePartnerFields();
-$('#create-form').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,data=formData(form);if(data.invitationType!=='couple'){data.partnerName='';data.partnerTitle=''}try{const result=await api('/api/admin/guests',{method:'POST',body:JSON.stringify(data)});const g=result.guest||{name:'Invité'},link=invitationLink(g,result.token),label=guestName(g);$('#created-link').value=link;$('#created-name-link').href=link;$('#created-name-link').textContent='Invitation de '+label+' ↗';$('#created-code').value=result.code;$('#share-title').textContent='Invitation pour '+label;$('#whatsapp').href=whatsappLink(g,link);$('#created').hidden=false;$('#create-message').textContent='';form.reset();togglePartnerFields();syncCreateSeat();try{await refresh()}catch{$('#create-message').textContent='Invitation créée. Actualisez la liste des invités pour la mettre à jour.'}}catch(error){$('#create-message').textContent=error.message}});
+function invalidCreate(message,selector){$('#create-message').textContent=message;$(selector)?.focus?.();return false}
+function validateCreate(data){
+ if(!['mr','mme'].includes(data.title))return invalidCreate('Choisissez la civilité de la première personne.','#create-form [name=title]');
+ if(!String(data.name||'').trim())return invalidCreate('Indiquez le nom de la première personne.','#create-form [name=name]');
+ if(data.invitationType==='couple'){
+  if(!['mr','mme'].includes(data.partnerTitle))return invalidCreate('Choisissez la civilité de la deuxième personne.','#partner-title');
+  if(!String(data.partnerName||'').trim())return invalidCreate('Indiquez le nom de la deuxième personne.','#partner-name');
+ }
+ if(!data.table)return invalidCreate('Choisissez une table ou « Sans table ».','#create-table');
+ if(data.table!=='__none__'){
+  const table=createTables.find(t=>'table:'+t.name===data.table);
+  if(!table)return invalidCreate('Cette table n’est plus disponible. Choisissez une autre table.','#create-table');
+  if(!table.availableSeats.includes(Number(data.seat)))return invalidCreate('Choisissez un siège disponible dans la liste.','#create-seat');
+ }
+ return true;
+}
+$('#create-form').addEventListener('submit',async e=>{
+ e.preventDefault();const form=e.currentTarget,data=formData(form);if(!validateCreate(data))return;
+ if(data.invitationType!=='couple'){data.partnerName='';data.partnerTitle=''}
+ if(data.table==='__none__'){data.table='';data.seat=''}else data.table=data.table.slice(6);
+ $('#create-submit').disabled=true;$('#create-message').textContent='';
+ try{
+  const result=await api('/api/admin/guests',{method:'POST',body:JSON.stringify(data)});
+  const g=result.guest||{name:'Invité'},link=invitationLink(g,result.token),label=guestName(g);
+  $('#created-link').value=link;$('#created-name-link').href=link;$('#created-name-link').textContent='Invitation de '+label+' ↗';$('#created-code').value=result.code;$('#share-title').textContent='Invitation pour '+label;$('#whatsapp').href=whatsappLink(g,link);$('#created').hidden=false;
+  form.reset();togglePartnerFields();await loadTableOptions();
+  try{await refresh()}catch{$('#create-message').textContent='Invitation créée. Actualisez la liste des invités pour la mettre à jour.'}
+ }catch(error){
+  if(error.status===409&&data.table){await loadTableOptions();$('#create-message').textContent='Ce siège vient d’être attribué. Choisissez une place disponible.'}
+  else $('#create-message').textContent=error.message;
+ }finally{if(createTablesReady)$('#create-submit').disabled=false}
+});
 $('#copy-link').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#created-link').value);$('#create-message').textContent='Lien copié.'}catch{$('#created-link').select();$('#create-message').textContent='Sélectionnez et copiez le lien ci-dessous.'}});
 async function loadSettings(){const event=await api('/api/event'),f=$('#settings-form');const d=new Date(event.date);const parts=new Intl.DateTimeFormat('sv-SE',{timeZone:'Africa/Kinshasa',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d).replace(' ','T');f.elements.date.value=parts;for(const key of ['venue','address','city','reference','mapUrl','addressNote','dress','message'])f.elements[key].value=event[key]||''}
 $('#settings-form').addEventListener('submit',async e=>{e.preventDefault();const data=formData(e.currentTarget);data.date=new Date(data.date+':00+01:00').toISOString();try{await api('/api/admin/event',{method:'PUT',body:JSON.stringify(data)});$('#settings-message').textContent='Les informations ont été enregistrées.'}catch(error){$('#settings-message').textContent=error.message}});
-let tables=[],selectedTable=null;
+let tables=[],selectedTable=null,createTables=[],createTablesReady=false;
 function syncCreateSeat(){
- const select=$('#create-table'),seat=$('#create-seat'),table=tables.find(t=>t.name===select.value);
- seat.required=!!table;seat.disabled=!table;
- if(table){seat.max=String(table.capacity);$('#create-table-hint').textContent=table.capacity+' places dans cette table. Indiquez un siège disponible.'}
- else{seat.value='';$('#create-table-hint').textContent=tables.length?'Choisissez une table ou laissez l’invité sans attribution.':'Aucune table enregistrée : vous pouvez attribuer une place plus tard.'}
+ const selected=$('#create-table').value,seat=$('#create-seat'),previous=seat.value,table=createTables.find(t=>'table:'+t.name===selected);
+ const placeholder=node('option',table?'Choisir un siège':'Choisissez d’abord une table');placeholder.value='';seat.replaceChildren(placeholder);
+ if(table){
+  table.availableSeats.forEach(number=>{const option=node('option','Siège '+number);option.value=String(number);seat.append(option)});
+  seat.value=table.availableSeats.includes(Number(previous))?previous:'';seat.disabled=false;seat.required=true;
+  $('#create-table-hint').textContent=table.availableSeats.length+' place'+(table.availableSeats.length>1?'s':'')+' disponible'+(table.availableSeats.length>1?'s':'')+' à cette table.';
+ }else{
+  seat.value='';seat.disabled=true;seat.required=false;
+  $('#create-table-hint').textContent=createTables.some(t=>t.availableSeats.length)?'Choisissez une table avec des places libres ou « Sans table ».':'Aucune table disponible. Vous pouvez choisir « Sans table » et placer l’invité plus tard.';
+ }
 }
 function populateCreateTables(){
- const select=$('#create-table'),current=select.value,empty=node('option','Sans table pour le moment');empty.value='';
- select.replaceChildren(empty);tables.forEach(t=>{const option=node('option',t.name+' · '+t.capacity+' places');option.value=t.name;select.append(option)});
- select.value=tables.some(t=>t.name===current)?current:'';select.disabled=false;$('#create-submit').disabled=false;syncCreateSeat();
+ const select=$('#create-table'),current=select.value,placeholder=node('option','Choisir une table'),none=node('option','Sans table pour le moment');placeholder.value='';none.value='__none__';
+ select.replaceChildren(placeholder,none);createTables.filter(t=>t.availableSeats.length).forEach(t=>{const option=node('option',t.name+' · '+t.availableSeats.length+' libre'+(t.availableSeats.length>1?'s':''));option.value='table:'+t.name;select.append(option)});
+ select.value=current==='__none__'||createTables.some(t=>'table:'+t.name===current&&t.availableSeats.length)?current:'';
+ select.disabled=false;createTablesReady=true;$('#create-submit').disabled=false;syncCreateSeat();
 }
 async function loadTableOptions(){
- $('#create-table').disabled=true;$('#create-submit').disabled=true;$('#create-table-hint').textContent='Chargement des tables…';
- try{tables=await api('/api/admin/tables');populateCreateTables();$('#create-message').textContent=''}catch(error){$('#create-table-hint').textContent='Impossible de charger les tables. Réessayez en rouvrant cet onglet.';$('#create-message').textContent=error.message}
+ createTablesReady=false;$('#create-table').disabled=true;$('#create-seat').disabled=true;$('#create-submit').disabled=true;$('#create-table-hint').textContent='Chargement des places disponibles…';
+ try{createTables=await api('/api/admin/tables/availability');populateCreateTables();$('#create-message').textContent='';return true}
+ catch(error){$('#create-table-hint').textContent='Impossible de charger les tables. Réessayez en rouvrant cet onglet.';$('#create-message').textContent=error.message;return false}
 }
-$('#create-table').addEventListener('change',syncCreateSeat);
+$('#create-table').addEventListener('change',()=>{$('#create-seat').value='';syncCreateSeat()});
+$('#create-refresh-places').addEventListener('click',()=>loadTableOptions());
 async function loadPlan(){
- tables=await api('/api/admin/tables');populateCreateTables();const plan=$('#plan-editor'),list=$('#table-list');plan.querySelectorAll('.floor-table').forEach(x=>x.remove());list.replaceChildren();
+ tables=await api('/api/admin/tables');const plan=$('#plan-editor'),list=$('#table-list');plan.querySelectorAll('.floor-table').forEach(x=>x.remove());list.replaceChildren();
  tables.forEach(t=>{const b=node('button',t.name,'floor-table '+(t.shape==='rectangle'?'rectangle ':'')+(selectedTable===t.name?'selected':''));b.type='button';b.style.left=t.x+'%';b.style.top=t.y+'%';b.addEventListener('click',e=>{e.stopPropagation();selectedTable=t.name;$('#plan-message').textContent='Table '+t.name+' sélectionnée : cliquez sur le plan pour la déplacer.';loadPlan()});plan.append(b);list.append(action(t.name+' · '+t.capacity+' places',async()=>{const capacity=prompt('Nombre de places pour '+t.name,t.capacity);if(capacity===null)return;try{await api('/api/admin/tables',{method:'PUT',body:JSON.stringify({...t,capacity:Number(capacity)})});$('#plan-message').textContent='Capacité enregistrée.';loadPlan()}catch(e){$('#plan-message').textContent=e.message}}))});
 }
 $('#plan-editor').addEventListener('click',async e=>{if(!selectedTable){$('#plan-message').textContent='Sélectionnez d’abord une table.';return}const r=e.currentTarget.getBoundingClientRect(),t=tables.find(x=>x.name===selectedTable);const x=Math.max(8,Math.min(92,(e.clientX-r.left)/r.width*100)),y=Math.max(12,Math.min(88,(e.clientY-r.top)/r.height*100));try{await api('/api/admin/tables',{method:'PUT',body:JSON.stringify({...t,x,y})});$('#plan-message').textContent='Position enregistrée.';loadPlan()}catch(error){$('#plan-message').textContent=error.message}});
