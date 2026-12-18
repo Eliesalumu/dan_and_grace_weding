@@ -18,24 +18,48 @@ function showMessage(text){$('#guest-message').textContent=text}
 async function refresh(){
  guests=await api('/api/staff/guests');renderStats();renderGuests();
 }
-function renderStats(){const values=[['INVITÉS',guests.length],['CONFIRMÉS',guests.filter(g=>g.rsvp==='confirmed').length],['ARRIVÉS',guests.filter(g=>g.arrivedAt).length],['SANS PLACE',guests.filter(g=>!g.table).length]];const container=$('#stats');container.replaceChildren();values.forEach(([label,value])=>{const card=node('div','','stat');card.append(node('span',label),node('strong',String(value)));container.append(card)})}
+function renderStats(){const values=[['INVITÉS',guests.length],['CONFIRMÉS',guests.filter(g=>g.rsvp==='confirmed').length],['ARRIVÉS',guests.filter(g=>g.arrivedAt).length],['INSTALLÉS',guests.filter(g=>g.seatedAt).length],['SANS PLACE',guests.filter(g=>!g.table).length]];const container=$('#stats');container.replaceChildren();values.forEach(([label,value])=>{const card=node('div','','stat');card.append(node('span',label),node('strong',String(value)));container.append(card)})}
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function renderGuests(){
  const q=norm($('#search').value.trim());const tbody=$('#guest-rows');tbody.replaceChildren();
  const filtered=guests.filter(g=>norm(g.name).includes(q));
  filtered.forEach(g=>{
-  const tr=document.createElement('tr');tr.append(node('td',g.name),node('td',g.revoked?'Révoqué':({pending:'En attente',confirmed:'Confirmé',declined:'Décliné'}[g.rsvp])),node('td',g.table?g.table+' · siège '+g.seat:'Non placé'),node('td',g.arrivedAt?new Date(g.arrivedAt).toLocaleString('fr-FR'):'Pas encore arrivé'));
+  const tr=document.createElement('tr');tr.append(node('td',g.name),node('td',g.revoked?'Révoqué':({pending:'En attente',confirmed:'Confirmé',declined:'Décliné'}[g.rsvp])),node('td',g.table?g.table+' · siège '+g.seat+(g.seatedAt?' · Installé(e)':''):'Sans place attribuée'),node('td',g.arrivedAt?new Date(g.arrivedAt).toLocaleString('fr-FR'):'Pas encore arrivé'));
   const td=document.createElement('td');
   if(!g.revoked&&!g.arrivedAt)td.append(action('Confirmer l’arrivée',()=>checkin(g)));
+  if(!g.revoked&&g.arrivedAt)td.append(action('Voir l’accueil',()=>showArrivalResult(g,true)));
   if(role==='admin'){
-   td.append(action('Placer',async()=>{const table=prompt('Nom de la table (vide pour retirer le placement)',g.table||'');if(table===null)return;const seat=table?prompt('Numéro du siège',g.seat||''):'';if(seat===null)return;try{await api('/api/admin/guest',{method:'PUT',body:JSON.stringify({id:g.id,table,seat})});showMessage('Placement enregistré.');await refresh()}catch(e){showMessage(e.message)}}));
+   td.append(action('Modifier',async()=>{const name=prompt('Nom de l’invité',g.name);if(name===null)return;const table=prompt('Nom de la table (vide pour retirer l’attribution)',g.table||'');if(table===null)return;const seat=table?prompt('Numéro du siège',g.seat||''):'';if(seat===null)return;try{await api('/api/admin/guest',{method:'PUT',body:JSON.stringify({id:g.id,name,table,seat})});showMessage('Invité modifié.');await refresh()}catch(e){showMessage(e.message)}}));
+   td.append(action('Supprimer',async()=>{if(!confirm('Supprimer '+g.name+' ? Son invitation, son pass et son mot dans le livre d’or seront supprimés.'))return;try{await api('/api/admin/guest',{method:'DELETE',body:JSON.stringify({id:g.id})});showMessage('Invité supprimé.');await refresh()}catch(e){showMessage(e.message)}}));
    if(g.arrivedAt)td.append(action('Annuler arrivée',async()=>{const reason=prompt('Motif obligatoire pour annuler cette arrivée :');if(!reason)return;try{await api('/api/admin/undo-checkin',{method:'POST',body:JSON.stringify({id:g.id,reason})});showMessage('Arrivée annulée et enregistrée dans le journal.');await refresh()}catch(e){showMessage(e.message)}}));
    if(!g.revoked)td.append(action('Révoquer',async()=>{if(!confirm('Révoquer cette invitation et son pass ?'))return;await api('/api/admin/revoke',{method:'POST',body:JSON.stringify({id:g.id})});showMessage('Invitation révoquée.');await refresh()}));
   }tr.append(td);tbody.append(tr)
  });if(!filtered.length){const tr=document.createElement('tr'),td=node('td','Aucun invité trouvé.');td.colSpan=5;tr.append(td);tbody.append(tr)}
 }
 $('#search').addEventListener('input',renderGuests);
-async function checkin(g){if(!confirm('Confirmer l’arrivée de '+g.name+' ?\n'+(g.table?g.table+' · siège '+g.seat:'Placement à vérifier auprès de l’organisation')))return;try{await api('/api/staff/checkin',{method:'POST',body:JSON.stringify({id:g.id})});showMessage('Arrivée enregistrée pour '+g.name+'.');await refresh()}catch(e){showMessage(e.message);await refresh()}}
+let arrivalGuest=null;
+function showArrivalResult(g,alreadyArrived=false){
+ arrivalGuest=g;$('#arrival-result').hidden=false;$('#arrival-result').classList.remove('arrival-error');
+ $('#arrival-title').textContent=alreadyArrived?'Arrivée déjà enregistrée':'Bienvenue, arrivée enregistrée';
+ $('#arrival-name').textContent=g.name;
+ $('#arrival-table').textContent=g.table||'À attribuer';$('#arrival-seat').textContent=g.table&&g.seat?String(g.seat):'—';
+ $('#arrival-status').textContent=g.seatedAt?'Invité installé à sa place':g.table&&g.seat?'À accompagner à sa place':'Aucune place attribuée : contactez l’organisation.';
+ $('#arrival-rsvp').textContent=({confirmed:'Présence confirmée',pending:'Réponse en attente',declined:'Avait indiqué ne pas venir'}[g.rsvp]||'');
+ const button=$('#arrival-seated');button.hidden=!!g.seatedAt||!g.table||!g.seat;button.disabled=false;
+ $('#arrival-result').scrollIntoView?.({behavior:'smooth',block:'nearest'});
+}
+function showArrivalError(message){arrivalGuest=null;$('#arrival-result').hidden=false;$('#arrival-result').classList.add('arrival-error');$('#arrival-title').textContent='Pass non validé';$('#arrival-name').textContent='';$('#arrival-table').textContent='—';$('#arrival-seat').textContent='—';$('#arrival-status').textContent=message;$('#arrival-rsvp').textContent='';$('#arrival-seated').hidden=true}
+async function checkin(g,ask=true){
+ if(ask&&!confirm('Confirmer l’arrivée de '+g.name+' ?'))return;
+ try{const arrived=await api('/api/staff/checkin',{method:'POST',body:JSON.stringify({id:g.id})});showArrivalResult(arrived);showMessage('Arrivée enregistrée pour '+arrived.name+'.');try{await refresh()}catch{showMessage('Arrivée enregistrée. Actualisez la liste pour la mettre à jour.')}}
+ catch(error){if(error.data?.guest?.arrivedAt){showArrivalResult(error.data.guest,true);showMessage('Cette arrivée avait déjà été enregistrée.')}else{showArrivalError(error.message||'Impossible d’enregistrer l’arrivée.');showMessage(error.message||'Impossible d’enregistrer l’arrivée.')}}
+}
+$('#arrival-seated').addEventListener('click',async()=>{
+ if(!arrivalGuest)return;const button=$('#arrival-seated');button.disabled=true;
+ try{const placed=await api('/api/staff/seated',{method:'POST',body:JSON.stringify({id:arrivalGuest.id})});showArrivalResult(placed,true);$('#arrival-title').textContent='Invité installé';showMessage('Installation enregistrée pour '+placed.name+'.');try{await refresh()}catch{showMessage('Installation enregistrée. Actualisez la liste pour la mettre à jour.')}}
+ catch(error){if(error.data?.guest?.seatedAt){showArrivalResult(error.data.guest,true);$('#arrival-title').textContent='Invité déjà installé'}else{button.disabled=false;$('#arrival-status').textContent=error.message||'Impossible d’enregistrer l’installation.'}}
+});
+$('#arrival-next').addEventListener('click',()=>{$('#arrival-result').hidden=true;arrivalGuest=null;$('#scan-open').click()});
 $('#create-form').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget;try{const result=await api('/api/admin/guests',{method:'POST',body:JSON.stringify(formData(form))});const link=location.origin+'/invitation.html#invitation='+encodeURIComponent(result.token);$('#created-link').value=link;$('#created-code').value=result.code;$('#whatsapp').href='https://wa.me/?text='+encodeURIComponent('Daniel & Grace vous invitent à célébrer leur union. Votre invitation : '+link);$('#created').hidden=false;$('#create-message').textContent='';form.reset();try{await refresh()}catch{$('#create-message').textContent='Invitation créée. Actualisez la liste des invités pour la mettre à jour.'}}catch(error){$('#create-message').textContent=error.message}});
 $('#copy-link').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#created-link').value);$('#create-message').textContent='Lien copié.'}catch{$('#created-link').select();$('#create-message').textContent='Sélectionnez et copiez le lien ci-dessous.'}});
 async function loadSettings(){const event=await api('/api/event'),f=$('#settings-form');const d=new Date(event.date);const parts=new Intl.DateTimeFormat('sv-SE',{timeZone:'Africa/Kinshasa',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d).replace(' ','T');f.elements.date.value=parts;for(const key of ['venue','address','city','reference','mapUrl','addressNote','dress','message'])f.elements[key].value=event[key]||''}
@@ -48,15 +72,16 @@ async function loadPlan(){
 $('#plan-editor').addEventListener('click',async e=>{if(!selectedTable){$('#plan-message').textContent='Sélectionnez d’abord une table.';return}const r=e.currentTarget.getBoundingClientRect(),t=tables.find(x=>x.name===selectedTable);const x=Math.max(8,Math.min(92,(e.clientX-r.left)/r.width*100)),y=Math.max(12,Math.min(88,(e.clientY-r.top)/r.height*100));try{await api('/api/admin/tables',{method:'PUT',body:JSON.stringify({...t,x,y})});$('#plan-message').textContent='Position enregistrée.';loadPlan()}catch(error){$('#plan-message').textContent=error.message}});
 $('#table-form').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget;try{await api('/api/admin/tables',{method:'POST',body:JSON.stringify(formData(form))});form.reset();$('#plan-message').textContent='Table ajoutée.';try{await loadPlan()}catch{$('#plan-message').textContent='Table ajoutée. Actualisez le plan pour la voir.'}}catch(error){$('#plan-message').textContent=error.message}});
 async function loadAudit(){const list=$('#audit-list');list.replaceChildren();const items=await api('/api/admin/audit');if(!items.length)list.append(node('div','Aucune opération enregistrée.'));items.forEach(x=>list.append(node('div',new Date(x.at).toLocaleString('fr-FR')+' · '+x.actor+' · '+x.action+' · '+x.detail)))}
-$('#export').addEventListener('click',()=>{const csvCell=x=>'"'+String(x??'').replace(/^[=+@\-]/,"'$&").replace(/"/g,'""')+'"';const rows=[['Nom','RSVP','Table','Siège','Arrivée','Révoqué'],...guests.map(g=>[g.name,g.rsvp,g.table,g.seat,g.arrivedAt,g.revoked?'oui':'non'])];const blob=new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='invites-demo.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
+$('#export').addEventListener('click',()=>{const csvCell=x=>'"'+String(x??'').replace(/^[=+@\-]/,"'$&").replace(/"/g,'""')+'"';const rows=[['Nom','RSVP','Table','Siège','Arrivée','Installé','Révoqué'],...guests.map(g=>[g.name,g.rsvp,g.table,g.seat,g.arrivedAt,g.seatedAt,g.revoked?'oui':'non'])];const blob=new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='invites.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
 function stopScan(){scanGeneration++;scanning=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('#video').srcObject=null;$('#scanner').hidden=true}
 $('#scan-stop').addEventListener('click',stopScan);
 async function resolvePass(token){
- try{const g=await api('/api/staff/resolve',{method:'POST',body:JSON.stringify({token})});if(g.arrivedAt){showMessage(g.name+' est déjà arrivé(e) le '+new Date(g.arrivedAt).toLocaleString('fr-FR'));return}showMessage('Pass valide : '+g.name+(g.table?' · table '+g.table+' · siège '+g.seat:''));await checkin(g)}
- catch(error){showMessage(error.message||'Pass impossible à vérifier.')}
+ try{const g=await api('/api/staff/resolve',{method:'POST',body:JSON.stringify({token})});if(g.arrivedAt){showArrivalResult(g,true);showMessage('Cette arrivée avait déjà été enregistrée.');return}await checkin(g,false)}
+ catch(error){showArrivalError(error.message||'Pass impossible à vérifier.');showMessage(error.message||'Pass impossible à vérifier.')}
 }
 $('#scan-open').addEventListener('click',async()=>{
  if(!navigator.mediaDevices?.getUserMedia||typeof jsQR!=='function'){showMessage('Caméra indisponible. Utilisez la recherche par nom.');return}
+ $('#arrival-result').hidden=true;arrivalGuest=null;showMessage('');
  stopScan();const generation=scanGeneration;$('#scanner').hidden=false;$('#scan-message').textContent='Autorisez la caméra puis placez le QR dans le cadre.';
  try{
   const camera=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});

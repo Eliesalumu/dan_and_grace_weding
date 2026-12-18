@@ -1,0 +1,32 @@
+const {test,after}=require('node:test');
+const assert=require('node:assert/strict');
+process.env.WEDDING_DB=':memory:';
+const server=require('./server');
+after(()=>server.close());
+
+test('accueil, installation et modifications respectent les états des invités',async()=>{
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const base='http://127.0.0.1:'+server.address().port;
+ const call=(url,options={})=>fetch(base+url,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});
+ const json=(method,data,headers={})=>({method,headers,body:JSON.stringify(data)});
+ const auth=async(role,password)=>{const r=await call('/api/login',json('POST',{role,password}));return {Cookie:r.headers.get('set-cookie').split(';')[0]}};
+ const admin=await auth('admin','admin-demo'),staff=await auth('staff','protocole-demo');
+ let r=await call('/api/admin/guests',json('POST',{name:'Invité Accueil',table:'Jasmin',seat:4},admin));assert.equal(r.status,201);const created=await r.json(),id=created.guest.id,invite={Authorization:'Bearer '+created.token};
+ assert.equal((await call('/api/staff/seated',json('POST',{id}))).status,401);
+ assert.equal((await call('/api/staff/seated',json('POST',{id},staff))).status,409);
+ assert.equal((await call('/api/staff/checkin',json('POST',{id},staff))).status,200);
+ r=await call('/api/staff/checkin',json('POST',{id},staff));assert.equal(r.status,409);assert.ok((await r.json()).guest.arrivedAt);
+ r=await call('/api/staff/seated',json('POST',{id},staff));assert.equal(r.status,200);assert.ok((await r.json()).seatedAt);
+ r=await call('/api/staff/seated',json('POST',{id},staff));assert.equal(r.status,409);assert.ok((await r.json()).guest.seatedAt);
+ assert.equal((await call('/api/admin/guest',json('PUT',{id,name:'Nom corrigé',table:'Jasmin',seat:4},admin))).status,200);
+ let me=await (await call('/api/me',{headers:invite})).json();assert.equal(me.guest.name,'Nom corrigé');assert.ok(me.guest.seatedAt);
+ assert.equal((await call('/api/admin/guest',json('PUT',{id,name:'Nom corrigé',table:'Jasmin',seat:5},admin))).status,200);
+ me=await (await call('/api/me',{headers:invite})).json();assert.equal(me.guest.seatedAt,null);assert.ok(me.guest.arrivedAt);
+ assert.equal((await call('/api/admin/guest',json('PUT',{id,name:'Nom corrigé',table:'',seat:''},admin))).status,200);
+ assert.equal((await call('/api/staff/seated',json('POST',{id},staff))).status,409);
+ assert.equal((await call('/api/guestbook',json('PUT',{message:'Avec joie'},invite))).status,200);
+ assert.equal((await call('/api/admin/guest',json('DELETE',{id},staff))).status,403);
+ assert.equal((await call('/api/admin/guest',json('DELETE',{id},admin))).status,200);
+ assert.equal((await call('/api/me',{headers:invite})).status,401);
+ assert.equal((await (await call('/api/admin/guestbook',{headers:admin})).json()).length,0);
+});

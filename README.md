@@ -12,9 +12,15 @@ Installer Node.js 22.13 ou plus, puis exécuter `npm install` et `npm start`. Ou
 
 La base persistante `wedding-demo.sqlite` est créée automatiquement et ignorée par Git. Elle contient les données saisies localement. Le serveur écoute uniquement sur 127.0.0.1.
 
+## Stockage sur Render
+
+Render doit recevoir `DATABASE_URL` avec l’URL interne d’une base PostgreSQL dans la même région, ainsi que `DEMO_ADMIN_PASSWORD` et `DEMO_STAFF_PASSWORD`. Au démarrage, l’application crée les tables manquantes et refuse de démarrer sur Render si la base n’est pas configurée, pour éviter un stockage temporaire silencieux. Les invités, invitations, mots, réponses, arrivées et installations sont conservés dans PostgreSQL, y compris après un redéploiement ou une déconnexion. L’instance gratuite de Render Postgres expire après 30 jours : organiser un export ou un passage à une offre durable avant cette date.
+
+Une nouvelle base PostgreSQL démarre vide : les données de l’ancien système de fichiers temporaire ou du fichier SQLite local ne sont pas automatiquement transférées. Avant toute bascule, exporter la liste des invités depuis l’ancienne instance si elle est encore accessible ; cet export ne contient pas les secrets des invitations ni les messages du livre d’or.
+
 ## Fonctions présentes
 
-Animation d’ouverture que l’on peut passer, diaporama, informations configurables, invitation individuelle par lien, récupération avec code, RSVP enregistré, QR téléchargeable, plan de salle, calendrier ; création d’invités, génération d’un lien et d’un code, partage WhatsApp préparé, affectation de places, création et déplacement des tables, export CSV et journal ; recherche et contrôle d’arrivée avec confirmation, annulation motivée et refus des doublons. Le scanner utilise l’API BarcodeDetector quand le navigateur la prend en charge ; la recherche par nom reste disponible.
+Animation d’ouverture que l’on peut passer, diaporama, informations configurables, invitation individuelle par lien, récupération avec code, RSVP enregistré, QR téléchargeable, plan de salle, calendrier ; création, modification et suppression d’invités, génération d’un lien et d’un code, partage WhatsApp préparé, affectation de places, création et déplacement des tables, export CSV et journal ; recherche et contrôle d’arrivée, suivi séparé de l’installation, annulation motivée et refus des doublons. Le scanner utilise la caméra et un lecteur QR compatible avec les navigateurs sans BarcodeDetector ; la recherche par nom reste disponible.
 
 Les pages d’accueil et d’invitation exposent des métadonnées de partage neutres et la couverture `public/social-cover.jpg` (1200 × 630). Par défaut elles pointent vers l’adresse locale, inaccessible aux services de prévisualisation. Pour un futur environnement HTTPS correctement déployé, configurer `PUBLIC_BASE_URL` avec l’origine publique, par exemple `https://mariage.example`, sans chemin. Les moteurs des réseaux doivent pouvoir accéder à la page et à l’image ; leur cache et leur présentation restent propres à chaque service. Cette configuration ne rend pas le serveur local prêt pour une mise en production.
 
