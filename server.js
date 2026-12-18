@@ -121,7 +121,16 @@ function limit(key) {
 }
 function normalize(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().split(/\s+/).sort().join(' ')}
 function clean(value,max=100){return String(value||'').trim().slice(0,max)}
-async function validSeat(table,seat){if(!table&&!seat)return true;const t=await db.prepare('SELECT * FROM floor_tables WHERE name=?').get(table);return !!t&&Number.isInteger(seat)&&seat>0&&seat<=t.capacity}
+const tableKey=name=>name.normalize('NFC').toLocaleLowerCase('fr');
+async function matchingTables(name){const key=tableKey(name);return (await db.prepare('SELECT * FROM floor_tables').all()).filter(t=>tableKey(t.name)===key)}
+async function canonicalSeat(table,seat){
+ if(!table&&!seat)return {table:null};
+ if(!table||!Number.isInteger(seat)||seat<1)return null;
+ const matches=await matchingTables(table),t=matches.find(item=>item.name===table)||(matches.length===1?matches[0]:null);
+ return t&&seat<=t.capacity?{table:t.name}:null;
+}
+let tableCreationQueue=Promise.resolve();
+async function serializeTableCreation(operation){const previous=tableCreationQueue;let release;tableCreationQueue=new Promise(resolve=>{release=resolve});await previous;try{return await operation()}finally{release()}}
 const server = http.createServer(async (req,res)=>{
  try {
   await ready;
@@ -216,22 +225,22 @@ const server = http.createServer(async (req,res)=>{
     await audit(role,'installation',g.id);return send(res,200,publicGuest(g));
    }
    if(route==='/api/admin/guests' && method==='POST'){
-    const x=await body(req),name=clean(x.name),table=clean(x.table)||null,seat=x.seat?Number(x.seat):null;
+    const x=await body(req),name=clean(x.name),seat=x.seat?Number(x.seat):null;let table=clean(x.table)||null;
     const title=clean(x.title,10),partnerName=clean(x.partnerName),partnerTitle=clean(x.partnerTitle,10);
     if((x.invitationType!==undefined&&!['individual','couple'].includes(x.invitationType))||(x.title!==undefined&&!title)||!['','mr','mme'].includes(title)||!['','mr','mme'].includes(partnerTitle)||(x.invitationType==='individual'&&partnerName)||(x.invitationType==='couple'&&(!partnerName||!partnerTitle))||(partnerName&&!partnerTitle))return send(res,400,{error:'Vérifiez les civilités et les noms des invités.'});
-    if(!name || !await validSeat(table,seat))return send(res,400,{error:'Indiquez un nom et une table existante avec un siège dans sa capacité.'});
+    const place=await canonicalSeat(table,seat);if(!name||!place)return send(res,400,{error:'Indiquez un nom et une table existante avec un siège dans sa capacité.'});table=place.table;
     const id=crypto.randomUUID(),token=random(),code=crypto.randomBytes(4).toString('hex').toUpperCase();
     try{await db.prepare('INSERT INTO guests(id,name,invitation_hash,recovery_hash,table_name,seat,title,partner_name,partner_title,invitation_cipher) VALUES(?,?,?,?,?,?,?,?,?,?)').run(id,name,hash(token),hash(code),table,seat,title,partnerName||null,partnerName?partnerTitle:null,sealInvitation(token,id))}
     catch(e){if(String(e).includes('UNIQUE'))return send(res,409,{error:'Ce siège est déjà attribué.'});throw e}
     await audit(role,'création invité',id);return send(res,201,{guest:publicGuest(await db.prepare('SELECT * FROM guests WHERE id=?').get(id)),token,code});
    }
    if(route==='/api/admin/guest' && method==='PUT'){
-    const x=await body(req), id=clean(x.id), table=clean(x.table)||null,seat=x.seat?Number(x.seat):null;
+    const x=await body(req), id=clean(x.id),seat=x.seat?Number(x.seat):null;let table=clean(x.table)||null;
     const existing=await db.prepare('SELECT * FROM guests WHERE id=?').get(id);if(!existing)return send(res,404,{error:'Invité introuvable.'});
     const name=x.name===undefined?existing.name:clean(x.name);if(!name)return send(res,400,{error:'Le nom est obligatoire.'});
     const title=x.title===undefined?(existing.title||''):clean(x.title,10),partnerName=x.partnerName===undefined?(existing.partner_name||''):clean(x.partnerName),partnerTitle=x.partnerTitle===undefined?(existing.partner_title||''):clean(x.partnerTitle,10);
     if(!['','mr','mme'].includes(title)||!['','mr','mme'].includes(partnerTitle)||(partnerName&&!partnerTitle))return send(res,400,{error:'Civilité du couple invalide.'});
-    if(!await validSeat(table,seat))return send(res,400,{error:'Choisissez une table existante et un siège dans sa capacité.'});
+    const place=await canonicalSeat(table,seat);if(!place)return send(res,400,{error:'Choisissez une table existante et un siège dans sa capacité.'});table=place.table;
     try{const result=await db.prepare("UPDATE guests SET seated_at=CASE WHEN COALESCE(table_name,'')=COALESCE(?,'') AND COALESCE(seat,0)=COALESCE(CAST(? AS INTEGER),0) THEN seated_at ELSE NULL END,name=?,title=?,partner_name=?,partner_title=?,table_name=?,seat=? WHERE id=?").run(table,seat,name,title,partnerName||null,partnerName?partnerTitle:null,table,seat,id);if(!result.changes)return send(res,404,{error:'Invité introuvable.'})}catch(e){if(String(e).includes('UNIQUE'))return send(res,409,{error:'Ce siège est déjà attribué.'});throw e}
     await audit(role,'modification invité',id);return send(res,200,{ok:true});
    }
@@ -274,12 +283,16 @@ const server = http.createServer(async (req,res)=>{
    if(route==='/api/admin/tables' && method==='POST'){
     const x=await body(req),name=clean(x.name),capacity=Number(x.capacity),shape=x.shape==='rectangle'?'rectangle':'round';
     if(!name||!Number.isInteger(capacity)||capacity<1||capacity>30)return send(res,400,{error:'Indiquez un nom et une capacité de 1 à 30.'});
-    try{await db.prepare('INSERT INTO floor_tables VALUES(?,?,?,?,?)').run(name,capacity,50,50,shape)}catch(e){if(String(e).includes('UNIQUE'))return send(res,409,{error:'Une table porte déjà ce nom.'});throw e}
-    await audit(role,'création table',name);return send(res,201,{ok:true});
+    return await serializeTableCreation(async()=>{
+     if((await matchingTables(name)).length)return send(res,409,{error:'Une table porte déjà ce nom, sans distinction de majuscules.'});
+     try{await db.prepare('INSERT INTO floor_tables VALUES(?,?,?,?,?)').run(name,capacity,50,50,shape)}catch(e){if(String(e).includes('UNIQUE'))return send(res,409,{error:'Une table porte déjà ce nom.'});throw e}
+     await audit(role,'création table',name);return send(res,201,{ok:true});
+    });
    }
    if(route==='/api/admin/tables' && method==='PUT'){
-    const x=await body(req),name=clean(x.name),px=Number(x.x),py=Number(x.y),capacity=Number(x.capacity);
+    const x=await body(req),requestedName=clean(x.name),px=Number(x.x),py=Number(x.y),capacity=Number(x.capacity);
     if(!Number.isInteger(capacity)||capacity<1||capacity>30||!Number.isFinite(px)||!Number.isFinite(py)||px<8||px>92||py<12||py>88)return send(res,400,{error:'Coordonnées ou capacité invalides.'});
+    const matches=await matchingTables(requestedName),table=matches.find(item=>item.name===requestedName)||(matches.length===1?matches[0]:null);if(!table)return send(res,404,{error:'Table introuvable ou nom ambigu.'});const name=table.name;
     if((await db.prepare('SELECT count(*) AS n FROM guests WHERE table_name=? AND seat>?').get(name,capacity)).n)return send(res,409,{error:'Des sièges occupés dépassent cette capacité.'});
     const r=await db.prepare('UPDATE floor_tables SET x=?,y=?,capacity=?,shape=? WHERE name=?').run(Math.round(px),Math.round(py),capacity,x.shape==='rectangle'?'rectangle':'round',name);
     if(!r.changes)return send(res,404,{error:'Table introuvable.'});

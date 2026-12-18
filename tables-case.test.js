@@ -1,0 +1,21 @@
+﻿const {test,after}=require('node:test');
+const assert=require('node:assert/strict');
+process.env.WEDDING_DB=':memory:';
+const server=require('./server');after(()=>server.close());
+test('tables insensibles \u00e0 la casse, noms conserv\u00e9s et places uniques',async()=>{
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const base='http://127.0.0.1:'+server.address().port;
+ const call=(url,options={})=>fetch(base+url,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});
+ const json=(method,data,headers={})=>({method,headers,body:JSON.stringify(data)});
+ const login=await call('/api/login',json('POST',{role:'admin',password:'admin-demo'})),admin={Cookie:login.headers.get('set-cookie').split(';')[0]};
+ let r=await call('/api/admin/tables',json('POST',{name:'\u00c9MERAUDE',capacity:8},admin));assert.equal(r.status,409);
+ r=await call('/api/admin/tables',json('POST',{name:'Fleur Bleue',capacity:8},admin));assert.equal(r.status,201);
+ r=await call('/api/admin/tables',json('POST',{name:'fleur bleue',capacity:8},admin));assert.equal(r.status,409);
+ const concurrently=await Promise.all(['Dor\u00e9e','DOR\u00c9E'].map(name=>call('/api/admin/tables',json('POST',{name,capacity:8},admin))));assert.deepEqual(concurrently.map(x=>x.status).sort(),[201,409]);
+ r=await call('/api/admin/guests',json('POST',{name:'Camille',table:'fLEUR bLEUE',seat:2},admin));assert.equal(r.status,201);const guest=await r.json();assert.equal(guest.guest.table,'Fleur Bleue');
+ r=await call('/api/admin/guests',json('POST',{name:'Autre',table:'FLEUR BLEUE',seat:2},admin));assert.equal(r.status,409);
+ r=await call('/api/admin/guest',json('PUT',{id:guest.guest.id,name:'Camille',table:'fleur bleue',seat:3},admin));assert.equal(r.status,200);
+ r=await call('/api/me',{headers:{Authorization:'Bearer '+guest.token}});assert.equal((await r.json()).guest.table,'Fleur Bleue');
+ r=await call('/api/admin/tables',json('PUT',{name:'fLEUR bleue',capacity:8,x:50,y:50},admin));assert.equal(r.status,200);
+ r=await call('/api/admin/guests',json('POST',{name:'Sans place',table:'Fleur Bleue'},admin));assert.equal(r.status,400);
+ r=await call('/api/admin/guests',json('POST',{name:'Sans table'},admin));assert.equal(r.status,201);
+});

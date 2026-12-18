@@ -17,7 +17,8 @@ test('PostgreSQL conserve les invitations, messages et états entre deux démarr
  async function login(base){const response=await call(base,'/api/login',json('POST',{role:'admin',password:'admin-demo'}));assert.equal(response.status,200);return {Cookie:response.headers.get('set-cookie').split(';')[0]}}
  try{
   let base=await start(),admin=await login(base);
-  let response=await call(base,'/api/admin/guests',json('POST',{name:'Invité durable',title:'mr',partnerName:'Conjointe durable',partnerTitle:'mme',invitationType:'couple',table:'Jasmin',seat:4},admin));assert.equal(response.status,201);const invite=await response.json(),guest={Authorization:'Bearer '+invite.token};
+  let response=await call(base,'/api/admin/guests',json('POST',{name:'Invité durable',title:'mr',partnerName:'Conjointe durable',partnerTitle:'mme',invitationType:'couple',table:'jASMIN',seat:4},admin));assert.equal(response.status,201);const invite=await response.json(),guest={Authorization:'Bearer '+invite.token};assert.equal(invite.guest.table,'Jasmin');
+  assert.equal((await call(base,'/api/admin/tables',json('POST',{name:'ÉMERAUDE',capacity:8},admin))).status,409);
   assert.equal((await call(base,'/api/admin/guestbook-access',json('PUT',{manual:true},admin))).status,200);
   assert.equal((await call(base,'/api/guestbook',json('PUT',{message:'Tous nos vœux'},guest))).status,200);
   assert.equal((await call(base,'/api/staff/seated',json('POST',{id:invite.guest.id},admin))).status,409);
