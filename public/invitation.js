@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s);
-if(location.hash.startsWith('#invitation=')){
- try{sessionStorage.setItem('wedding-invitation',decodeURIComponent(location.hash.slice(12)))}catch{}
+if(location.hash.startsWith('#invitation=')||(/^\/i\//.test(location.pathname)&&/^#[A-Za-z0-9_-]{32}$/.test(location.hash))){
+ try{sessionStorage.setItem('wedding-invitation',location.hash.startsWith('#invitation=')?decodeURIComponent(location.hash.slice(12)):location.hash.slice(1))}catch{}
  history.replaceState(null,'',location.pathname);
 }
 const api=async(url,options={})=>{const token=sessionStorage.getItem('wedding-invitation');const response=await fetch(url,{...options,headers:{'Content-Type':'application/json',Authorization:'Bearer '+(token||''),...(options.headers||{})}});const data=await response.json();if(!response.ok)throw Error(data.error||'Une erreur est survenue.');return data};

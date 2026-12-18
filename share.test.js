@@ -1,0 +1,34 @@
+﻿const {test,after}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+process.env.WEDDING_DB=':memory:';
+process.env.PUBLIC_BASE_URL='https://wedding.example';
+const server=require('./server');
+after(()=>server.close());
+
+test('lien court et partage WhatsApp nominatif pour une invitation existante ou nouvelle',async()=>{
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const base='http://127.0.0.1:'+server.address().port;
+ const post=(url,data,cookie)=>fetch(base+url,{method:'POST',headers:{'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(data)});
+ const login=await post('/api/login',{role:'admin',password:'admin-demo'}),cookie=login.headers.get('set-cookie').split(';')[0];
+ const response=await post('/api/admin/guests',{name:'Jean <Dupont>',title:'mr',invitationType:'couple',partnerName:'Marie & Jeanne',partnerTitle:'mme'},cookie);
+ assert.equal(response.status,201);const invitation=await response.json();
+ const source=fs.readFileSync('public/workspace.js','utf8');
+ const start=source.indexOf('const guestName='),end=source.indexOf('async function getInvitation(',start);
+ const context={location:{origin:'https://wedding.example'},btoa:s=>Buffer.from(s,'binary').toString('base64'),encodeURIComponent};
+ vm.runInNewContext(source.slice(start,end)+'\nthis.makeLink=invitationLink;this.makeWhatsApp=whatsappLink;',context);
+ const link=context.makeLink(invitation.guest,invitation.token),parsed=new URL(link);
+ assert.match(parsed.pathname,/^\/i\/[A-Za-z0-9_-]{22}$/);assert.equal(parsed.hash,'#'+invitation.token);
+ assert.ok(link.length<('https://wedding.example/i/monsieur-jean-dupont-et-madame-marie-jeanne#invitation='+invitation.token).length);
+ const whatsapp=new URL(context.makeWhatsApp(invitation.guest,link));
+ assert.equal(whatsapp.hostname,'wa.me');assert.match(whatsapp.searchParams.get('text'),/Monsieur Jean <Dupont> et Madame Marie & Jeanne/);assert.ok(whatsapp.searchParams.get('text').includes(link));
+ const html=await (await fetch(base+parsed.pathname)).text();
+ assert.match(html,/property="og:title" content="Invitation pour Monsieur Jean &lt;Dupont&gt; et Madame Marie &amp; Jeanne"/);
+ assert.match(html,/property="og:image" content="https:\/\/wedding\.example\/social-cover\.jpg"/);
+ assert.ok(html.includes('property="og:url" content="https://wedding.example'+parsed.pathname+'"'));
+ assert.ok(!html.includes(invitation.token));
+ const old=await fetch(base+'/i/monsieur-jean-et-madame-marie');assert.equal(old.status,200);
+ const me=await fetch(base+'/api/me',{headers:{Authorization:'Bearer '+invitation.token}});assert.equal(me.status,200);
+ const workspace=fs.readFileSync('public/workspace.js','utf8');assert.match(workspace,/action\('WhatsApp',\(\)=>shareInvitation\(g\)\)/);
+});

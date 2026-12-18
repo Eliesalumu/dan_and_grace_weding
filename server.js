@@ -72,16 +72,18 @@ function send(res, status, value, type='application/json; charset=utf-8', header
   res.writeHead(status, {'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...headers});
   res.end(typeof value === 'string' || Buffer.isBuffer(value) ? value : JSON.stringify(value));
 }
-function socialMetadata(file){
+function socialMetadata(file, recipient, sharePath){
  const base=configuredPublicOrigin||'http://127.0.0.1:'+server.address().port;
- const canonical=base+(file==='index.html'?'/':'/invitation.html');
+ const canonical=base+(sharePath||(file==='index.html'?'/':'/invitation.html'));
+ const title=recipient?'Invitation pour '+recipient:'Daniel & Grace se marient';
+ const description=recipient?'Daniel & Grace vous invitent à célébrer leur union.':'Une histoire, une célébration, et la joie de se retrouver.';
  const image=base+'/social-cover.jpg';
  const escape=value=>value.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  return [
   '<link rel="canonical" href="'+escape(canonical)+'">',
   '<meta property="og:type" content="website">',
-  '<meta property="og:title" content="Daniel &amp; Grace se marient">',
-  '<meta property="og:description" content="Une histoire, une célébration, et la joie de se retrouver.">',
+  '<meta property="og:title" content="'+escape(title)+'">',
+  '<meta property="og:description" content="'+escape(description)+'">',
   '<meta property="og:url" content="'+escape(canonical)+'">',
   '<meta property="og:image" content="'+escape(image)+'">',
   '<meta property="og:image:type" content="image/jpeg">',
@@ -89,8 +91,8 @@ function socialMetadata(file){
   '<meta property="og:image:height" content="630">',
   '<meta property="og:image:alt" content="Daniel et Grace, une histoire à célébrer">',
   '<meta name="twitter:card" content="summary_large_image">',
-  '<meta name="twitter:title" content="Daniel &amp; Grace se marient">',
-  '<meta name="twitter:description" content="Une histoire, une célébration, et la joie de se retrouver.">',
+  '<meta name="twitter:title" content="'+escape(title)+'">',
+  '<meta name="twitter:description" content="'+escape(description)+'">',
   '<meta name="twitter:image" content="'+escape(image)+'">'
  ].join('');
 }
@@ -284,14 +286,20 @@ const server = http.createServer(async (req,res)=>{
   }
   if(route.startsWith('/api/'))return send(res,404,{error:'Route inconnue.'});
   if(method!=='GET'&&method!=='HEAD')return send(res,405,'Méthode non autorisée','text/plain; charset=utf-8');
-  const file=route==='/'?'index.html':/^\/i\/[a-z0-9-]{1,100}$/.test(route)?'invitation.html':route.slice(1);
+  const shareMatch=/^\/i\/([A-Za-z0-9_-]{22})$/.exec(route);
+  let shareGuest=null;
+  if(shareMatch){
+   const bytes=Buffer.from(shareMatch[1],'base64url');
+   if(bytes.length===16&&bytes.toString('base64url')===shareMatch[1]){const h=bytes.toString('hex'),id=h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);shareGuest=await db.prepare('SELECT * FROM guests WHERE id=? AND revoked=0').get(id)}
+  }
+  const file=route==='/'?'index.html':/^\/i\/[A-Za-z0-9_-]{1,100}$/.test(route)?'invitation.html':route.slice(1);
   if(!/^[\w.-]+$/.test(file))return send(res,404,'Introuvable','text/plain; charset=utf-8');
   if(file==='qr-decoder.js')return fs.readFile(require.resolve('jsqr'),(err,data)=>err?send(res,404,'Introuvable','text/plain; charset=utf-8'):send(res,200,data,types['.js']));
   fs.readFile(path.join(__dirname,'public',file),(err,data)=>{
    if(err)return send(res,404,'Introuvable','text/plain; charset=utf-8');
    const ext=path.extname(file);
    const headers=file==='social-cover.jpg'?{'Cache-Control':'public, max-age=3600'}:(['.webp','.jpg','.png'].includes(ext)?{'Cache-Control':'private, max-age=3600'}:{});
-   if(file==='index.html'||file==='invitation.html')return send(res,200,data.toString('utf8').replace('<!--SOCIAL_METADATA-->',socialMetadata(file)),types[ext],headers);
+   if(file==='index.html'||file==='invitation.html')return send(res,200,data.toString('utf8').replace('<!--SOCIAL_METADATA-->',socialMetadata(file,shareGuest?guestDisplay(shareGuest):null,shareGuest?route:null)),types[ext],headers);
    return send(res,200,data,types[ext]||'application/octet-stream',headers);
   });
  } catch(error){if(error.status===400){if(!res.headersSent)send(res,400,{error:error.message});return}console.error('Erreur serveur:',error.message);if(!res.headersSent)send(res,500,{error:'Une erreur est survenue.'});}
