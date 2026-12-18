@@ -1,0 +1,13 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Daniel and Grace//Wedding Demo//FR
+BEGIN:VEVENT
+UID:daniel-grace-demo-20270612@example.invalid
+DTSTAMP:20261218T120000Z
+DTSTART:20270612T130000Z
+DTEND:20270612T220000Z
+SUMMARY:Daniel & Grace - Mariage (démonstration)
+DESCRIPTION:Date et lieu fictifs pour démonstration.
+LOCATION:Domaine des Jardins (lieu fictif)\, Paris
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,40 @@
+/* An invitation that keeps the essential details together. */
+.inv-information{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:#e9e2d6}
+.inv-card-section{grid-row:span 2;padding:55px 25px;display:flex;align-items:center;justify-content:center}
+.inv-card{width:100%;padding:45px 35px}
+.inv-card .card-mark{font-size:48px;margin:14px 0}
+.inv-card h2{font-size:clamp(42px,4vw,58px)}
+.card-intro{margin:10px 0;font-size:19px}
+.gold-rule{height:30px;margin:18px auto}
+.card-date{margin:14px 0;font-size:26px}
+.card-category{margin:18px 0 8px}
+.card-place{margin:8px 0}
+.card-dress:empty{display:none}
+.response-section{padding:45px 24px;background:#f8f5ef}
+.response-section h2,.place-panel h2,.pass-panel h2{font-size:clamp(36px,3.5vw,50px);margin:12px 0}
+.response-section>p:not(.eyebrow):not(.response-status){margin:8px auto}
+.response-buttons{margin-top:18px}
+.response-status{margin:14px 0 0}
+.personal-details{grid-column:2;grid-template-columns:1fr 1fr}
+.place-panel,.pass-panel{padding:35px 9%}
+.place-panel>p:not(.eyebrow),.pass-panel>p:not(.eyebrow){font-size:13px;line-height:1.5}
+.place-values{gap:25px;margin:20px 0}
+.place-values strong{font-size:30px}
+.pass{max-width:180px;margin:18px auto 12px;padding:16px}
+.pass img{margin:8px auto}
+.pass strong{font-size:18px}
+.inv-ending{padding:45px 20px}
+.inv-ending>p{font-size:30px;margin:15px 0}
+.inv-ending .signature{margin-top:12px}
+@media(max-width:760px){
+ .inv-hero{height:84svh;min-height:560px}
+ .inv-information{grid-template-columns:1fr}
+ .inv-card-section{grid-row:auto;padding:35px 16px}
+ .inv-card{padding:38px 25px}
+ .response-section{padding:38px 20px}
+ .personal-details{grid-column:1;grid-template-columns:1fr 1fr}
+ .place-panel,.pass-panel{padding:30px 7%}
+ .place-panel h2,.pass-panel h2{font-size:36px}
+ .pass{max-width:145px}
+}
+@media(max-width:390px){.personal-details{grid-template-columns:1fr}.pass{max-width:160px}}

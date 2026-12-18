@@ -1,0 +1,8 @@
+.share-example{margin:24px 0;max-width:420px}
+.share-eyebrow{font-size:10px!important;letter-spacing:.14em;font-weight:600;color:#81735e!important}
+.share-card{border:1px solid #dcd4c8;border-radius:8px;overflow:hidden;background:#fff;box-shadow:0 6px 20px #312c2610}
+.share-card img{display:block;width:100%;height:auto}
+.share-card div{display:grid;gap:5px;padding:14px 16px}
+.share-card strong{font-size:14px;color:#302e29}
+.share-card span,.share-example small{font-size:12px;line-height:1.5;color:#766e63}
+.share-example small{display:block;margin-top:10px}

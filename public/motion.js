@@ -1,0 +1,24 @@
+(() => {
+ const media=matchMedia('(prefers-reduced-motion: reduce)');
+ if(media.matches)return;
+ if('IntersectionObserver' in window){
+  const targets=document.querySelectorAll('.landing-message, .venue-section, .recovery-copy, .recovery-card, .inv-card, .response-section, .place-panel, .pass-panel, .inv-ending');
+  const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('motion-visible');observer.unobserve(entry.target)}}),{threshold:.08});
+  targets.forEach((target,i)=>{target.classList.add('motion-reveal');target.style.setProperty('--motion-delay',(i%2)*120+'ms');observer.observe(target)});
+ }
+ // Decorative light is separate from content and never intercepts input.
+ document.querySelectorAll('.landing-hero, .inv-hero, .opening').forEach(container=>{
+  const layer=document.createElement('div');layer.className='ambient-lights';layer.setAttribute('aria-hidden','true');
+  for(let i=0;i<8;i++){const mote=document.createElement('span');mote.className='light-mote';layer.append(mote)}
+  for(let i=0;i<2;i++){const star=document.createElement('span');star.className='shooting-light';layer.append(star)}
+  container.append(layer);
+ });
+ document.addEventListener('wedding:confirmed',()=>{
+  if(media.matches)return;
+  const target=document.querySelector('.response-section');if(!target)return;
+  target.querySelectorAll('.celebration').forEach(old=>old.remove());
+  const burst=document.createElement('div');burst.className='celebration';burst.setAttribute('aria-hidden','true');
+  for(let i=0;i<16;i++){const fleck=document.createElement('span');fleck.style.setProperty('--x',((i*47)%260-130)+'px');fleck.style.setProperty('--y',(-45-(i*31)%150)+'px');fleck.style.setProperty('--delay',(i%5)*40+'ms');burst.append(fleck)}
+  target.append(burst);setTimeout(()=>burst.remove(),2000);
+ });
+})();

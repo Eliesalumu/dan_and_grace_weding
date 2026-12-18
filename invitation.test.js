@@ -1,0 +1,39 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+test('le lien personnel ouvre directement la carte et enregistre la réponse',async()=>{
+ const elements=new Map();
+ function element(){return {hidden:false,disabled:false,textContent:'',style:{},dataset:{},children:[],classList:{add(){},remove(){}},addEventListener(type,fn){this[type]=fn},append(child){this.children.push(child)},removeAttribute(){}}}
+ const ids=['opening','opening-greeting','opening-content','opening-error','open-envelope','skip','invitation','guest-first','guest-message','pass-name','event-date','event-place','event-address','event-city','event-reference','event-note','event-note-details','event-map','event-dress','rsvp-status','place-values','table-name','seat-number','seat-message','plan-label','qr','download-pass','guest-plan','calendar'];
+ ids.forEach(id=>elements.set('#'+id,element()));
+ elements.get('#open-envelope').disabled=true;elements.get('#invitation').hidden=true;elements.get('#event-note-details').hidden=true;
+ const yes=element(),no=element();yes.dataset.rsvp='confirmed';no.dataset.rsvp='declined';
+ const store=new Map();
+ const guest={name:'Camille Exemple',rsvp:'pending',table:'Jasmin',seat:3};
+ const calls=[];
+ const context={document:{body:element(),querySelector:s=>elements.get(s),querySelectorAll:s=>s==='[data-rsvp]'?[yes,no]:[],createElement:()=>element(),dispatchEvent(){}},CustomEvent:class{},location:{hash:'#invitation=secret-test',pathname:'/invitation.html'},history:{replaceState(){}},sessionStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k),removeItem:k=>store.delete(k)},matchMedia:()=>({matches:false}),setTimeout:fn=>fn(),Intl,Date,URL,Blob,encodeURIComponent,decodeURIComponent,
+ fetch:async(url,opts)=>{calls.push([url,opts]);let data;if(url==='/api/me')data={guest,event:{date:'2026-12-27T19:00:00+01:00',venue:'Astrout Place',address:'N° 172, avenue de l’École, quartier Kinsuka Pêcheur',city:'Ngaliema, Kinshasa',reference:'Repère : station Brikin, en face de l’église Logos Rhema',addressNote:'',mapUrl:'https://www.google.com/maps/search/?api=1&query=Astrout%20Place',dress:'À confirmer',message:'Bienvenue !'}};else if(url==='/api/pass')data={image:'data:image/png;base64,test'};else if(url==='/api/floorplan')data={tables:[{name:'Jasmin',x:50,y:40,shape:'round'}],myTable:'Jasmin'};else if(url==='/api/rsvp'){if(JSON.parse(opts.body).status==='declined')return {ok:false,json:async()=>({error:'Enregistrement indisponible.'})};data={status:'confirmed'}}return {ok:true,json:async()=>data}}};
+ vm.runInNewContext(fs.readFileSync('public/invitation.js','utf8'),context);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(store.get('wedding-invitation'),'secret-test');
+ assert.equal(elements.get('#guest-first').textContent,'Camille.');
+ assert.equal(elements.get('#table-name').textContent,'Jasmin');
+ assert.match(elements.get('#event-date').textContent,/27 décembre 2026.*19:00.*Kinshasa/);
+ assert.equal(elements.get('#event-address').textContent,'N° 172, avenue de l’École, quartier Kinsuka Pêcheur');
+ assert.match(elements.get('#event-map').href,/google\.com/);
+ assert.equal(elements.get('#event-note-details').hidden,true);
+ assert.equal(elements.get('#event-dress').textContent,'');
+ assert.equal(elements.get('#place-values').hidden,false);
+ assert.equal(elements.get('#open-envelope').disabled,false);
+ assert.equal(elements.get('#invitation').hidden,false);
+ assert.equal(elements.get('#guest-plan').children.length,1);
+ elements.get('#open-envelope').click();
+ assert.equal(elements.get('#opening').hidden,true);
+ await yes.click();
+ assert.match(elements.get('#rsvp-status').textContent,/confirmée/);
+ assert.equal(JSON.parse(calls.find(x=>x[0]==='/api/rsvp')[1].body).status,'confirmed');
+ await no.click();
+ assert.equal(elements.get('#rsvp-status').textContent,'Enregistrement indisponible.');
+ assert.equal(yes.disabled,false);assert.equal(no.disabled,false);
+});

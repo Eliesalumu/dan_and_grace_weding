@@ -1,0 +1,31 @@
+const $=s=>document.querySelector(s);
+if(location.hash.startsWith('#invitation=')){
+ try{sessionStorage.setItem('wedding-invitation',decodeURIComponent(location.hash.slice(12)))}catch{}
+ history.replaceState(null,'',location.pathname);
+}
+const api=async(url,options={})=>{const token=sessionStorage.getItem('wedding-invitation');const response=await fetch(url,{...options,headers:{'Content-Type':'application/json',Authorization:'Bearer '+(token||''),...(options.headers||{})}});const data=await response.json();if(!response.ok)throw Error(data.error||'Une erreur est survenue.');return data};
+let eventData;
+function openInvitation(){const opening=$('#opening');opening.classList.add('opened');document.body.classList.remove('opening-active');document.body.classList.add('invitation-revealed');setTimeout(()=>{opening.hidden=true},1800)}
+document.body.classList.add('opening-active');
+$('#open-envelope').addEventListener('click',openInvitation);
+$('#skip').addEventListener('click',()=>{if(!$('#open-envelope').disabled)openInvitation()});
+const statusText=status=>({pending:'Votre réponse est en attente.',confirmed:'Votre présence est confirmée. Nous avons hâte de vous retrouver !',declined:'Votre réponse a bien été enregistrée.'}[status]);
+async function initialize(){
+ try{
+  const data=await api('/api/me'),g=data.guest;eventData=data.event;
+  const firstname=g.name.trim().split(' ')[0];$('#opening-greeting').textContent=firstname+', cette invitation est pour vous.';$('#guest-first').textContent=firstname+'.';$('#guest-message').textContent=eventData.message;$('#pass-name').textContent=g.name;
+  $('#event-date').textContent=new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Africa/Kinshasa'}).format(new Date(eventData.date))+' · heure de Kinshasa';
+  $('#event-place').textContent=eventData.venue;$('#event-address').textContent=eventData.address||'';$('#event-city').textContent=eventData.city||'';$('#event-reference').textContent=eventData.reference||'';const dress=(eventData.dress||'').trim();$('#event-dress').textContent=dress&&!/^(à confirmer|à préciser|à venir)$/i.test(dress)?'Tenue : '+dress:'';
+  if(eventData.addressNote){$('#event-note').textContent=eventData.addressNote;$('#event-note-details').hidden=false}
+  try{const map=new URL(eventData.mapUrl);if(map.protocol==='https:'){$('#event-map').href=map.href;$('#event-map').hidden=false}}catch{}
+  $('#rsvp-status').textContent=statusText(g.rsvp);
+  const placed=g.table&&g.seat;$('#place-values').hidden=!placed;$('#table-name').textContent=placed?g.table:'';$('#seat-number').textContent=placed?String(g.seat).padStart(2,'0'):'';$('#seat-message').textContent=placed?'Nous serons heureux de vous accueillir à cette place.':'Retrouvez ici le plan de la salle.';$('#plan-label').textContent=placed?g.table+' · SIÈGE '+String(g.seat).padStart(2,'0'):'';
+  $('#invitation').hidden=false;$('#open-envelope').disabled=false;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)openInvitation();
+  try{const pass=await api('/api/pass');$('#qr').src=pass.image;$('#download-pass').href=pass.image}catch{$('#download-pass').textContent='Pass indisponible pour le moment.';$('#download-pass').removeAttribute('href')}
+  try{const plan=await api('/api/floorplan'),map=$('#guest-plan');plan.tables.forEach(t=>{const el=document.createElement('span');el.className='floor-table '+(t.shape==='rectangle'?'rectangle ':'')+(t.name===plan.myTable?'mine':'');el.style.left=t.x+'%';el.style.top=t.y+'%';el.textContent=t.name;map.append(el)})}catch{$('#plan-label').textContent='Le plan est indisponible pour le moment.'}
+ }catch{sessionStorage.removeItem('wedding-invitation');$('#opening-content').hidden=true;$('#opening-error').hidden=false}
+}
+initialize();
+document.querySelectorAll('[data-rsvp]').forEach(button=>button.addEventListener('click',async()=>{const buttons=[...document.querySelectorAll('[data-rsvp]')];buttons.forEach(b=>b.disabled=true);$('#rsvp-status').textContent='Enregistrement…';try{const result=await api('/api/rsvp',{method:'PUT',body:JSON.stringify({status:button.dataset.rsvp})});$('#rsvp-status').textContent=statusText(result.status);if(result.status==='confirmed')document.dispatchEvent(new CustomEvent('wedding:confirmed'))}catch(error){$('#rsvp-status').textContent=error.message}finally{buttons.forEach(b=>b.disabled=false)}}));
+$('#calendar').addEventListener('click',()=>{if(!eventData)return;const date=new Date(eventData.date),fmt=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),safe=s=>String(s).replace(/[\\;,\n]/g,' ');const location=[eventData.venue,eventData.address,eventData.city].filter(Boolean).join(' — ');const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Daniel and Grace//Wedding//FR','BEGIN:VEVENT','UID:daniel-grace-wedding@example.invalid','DTSTAMP:'+fmt(new Date()),'DTSTART:'+fmt(date),'SUMMARY:Mariage de Daniel et Grace','LOCATION:'+safe(location),'DESCRIPTION:'+safe(eventData.reference||''),'END:VEVENT','END:VCALENDAR'].join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='mariage-daniel-grace.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});

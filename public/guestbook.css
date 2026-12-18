@@ -1,0 +1,16 @@
+.guestbook-invitation{max-width:520px;margin:30px auto 0;padding:22px;background:#eee8dc;border:1px solid #dacbb5;text-align:left}
+.guestbook-invitation .guestbook-kicker{font-size:10px;letter-spacing:.16em;font-weight:600;color:#967b58;margin:0 0 8px}
+.guestbook-invitation h3{font:400 31px/1.05 var(--serif);margin:0 0 8px;color:#344036}
+.guestbook-invitation>p:not(.guestbook-kicker){font-size:13px;line-height:1.5;color:#72685c;margin:0 0 12px}
+.guestbook-invitation details summary{display:inline-flex;align-items:center;min-height:44px;border:1px solid #9b866a;padding:10px 16px;margin:0;color:#514638;background:#fbf8f2;font-size:12px}
+.guestbook-invitation form{margin-top:16px}
+.guestbook-invitation label{display:block;font-size:12px;font-weight:600;color:#514638}
+.guestbook-invitation textarea{display:block;width:100%;margin-top:8px;padding:12px;border:1px solid #cabda9;background:#fffcf7;color:#292d27;font:14px/1.5 var(--sans);resize:vertical}
+.guestbook-invitation small{display:block;color:#766a5b;margin:7px 0 14px;font-size:11px;line-height:1.5}
+.guestbook-invitation .guestbook-status{min-height:20px;margin:10px 0 0;font-size:12px;line-height:1.5;color:#6f5a40}
+.guestbook-invitation button:disabled{opacity:.6;cursor:wait}
+.guestbook-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;margin-top:25px}
+.guestbook-note{background:#f7f2e9;border:1px solid #e5dac9;padding:24px;min-width:0}
+.guestbook-note h3{font:500 28px var(--serif);margin:0 0 4px;color:#384437}
+.guestbook-note time{font-size:11px;color:#88785f}
+.guestbook-note p{white-space:pre-wrap;overflow-wrap:anywhere;color:#5e574d;line-height:1.65;margin:18px 0 0}
