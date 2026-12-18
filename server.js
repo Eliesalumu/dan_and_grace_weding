@@ -286,13 +286,18 @@ const server = http.createServer(async (req,res)=>{
   }
   if(route.startsWith('/api/'))return send(res,404,{error:'Route inconnue.'});
   if(method!=='GET'&&method!=='HEAD')return send(res,405,'Méthode non autorisée','text/plain; charset=utf-8');
+  const namedShareMatch=/^\/i\/[a-z0-9-]+-([0-9a-f]{12})$/.exec(route);
   const shareMatch=/^\/i\/([A-Za-z0-9_-]{22})$/.exec(route);
   let shareGuest=null;
-  if(shareMatch){
+  if(namedShareMatch){
+   const prefix=namedShareMatch[1].slice(0,8)+'-'+namedShareMatch[1].slice(8);
+   const matches=await db.prepare('SELECT * FROM guests WHERE id LIKE ? AND revoked=0 LIMIT 2').all(prefix+'%');
+   if(matches.length===1)shareGuest=matches[0];
+  }else if(shareMatch){
    const bytes=Buffer.from(shareMatch[1],'base64url');
    if(bytes.length===16&&bytes.toString('base64url')===shareMatch[1]){const h=bytes.toString('hex'),id=h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);shareGuest=await db.prepare('SELECT * FROM guests WHERE id=? AND revoked=0').get(id)}
   }
-  const file=route==='/'?'index.html':/^\/i\/[A-Za-z0-9_-]{1,100}$/.test(route)?'invitation.html':route.slice(1);
+  const file=route==='/'?'index.html':/^\/i\/[A-Za-z0-9_-]{1,250}$/.test(route)?'invitation.html':route.slice(1);
   if(!/^[\w.-]+$/.test(file))return send(res,404,'Introuvable','text/plain; charset=utf-8');
   if(file==='qr-decoder.js')return fs.readFile(require.resolve('jsqr'),(err,data)=>err?send(res,404,'Introuvable','text/plain; charset=utf-8'):send(res,200,data,types['.js']));
   fs.readFile(path.join(__dirname,'public',file),(err,data)=>{

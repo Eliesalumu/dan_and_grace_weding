@@ -19,8 +19,9 @@ test('lien court et partage WhatsApp nominatif pour une invitation existante ou 
  const context={location:{origin:'https://wedding.example'},btoa:s=>Buffer.from(s,'binary').toString('base64'),encodeURIComponent};
  vm.runInNewContext(source.slice(start,end)+'\nthis.makeLink=invitationLink;this.makeWhatsApp=whatsappLink;',context);
  const link=context.makeLink(invitation.guest,invitation.token),parsed=new URL(link);
- assert.match(parsed.pathname,/^\/i\/[A-Za-z0-9_-]{22}$/);assert.equal(parsed.hash,'#'+invitation.token);
+ assert.match(parsed.pathname,/^\/i\/jean-dupont-et-marie-jeanne-[0-9a-f]{12}$/);assert.equal(parsed.hash,'#'+invitation.token);
  assert.ok(link.length<('https://wedding.example/i/monsieur-jean-dupont-et-madame-marie-jeanne#invitation='+invitation.token).length);
+ const single=context.makeLink({id:invitation.guest.id,name:'Camille Durand'},invitation.token);assert.match(single,/\/i\/camille-durand-[0-9a-f]{12}#/);
  const whatsapp=new URL(context.makeWhatsApp(invitation.guest,link));
  assert.equal(whatsapp.hostname,'wa.me');assert.match(whatsapp.searchParams.get('text'),/Monsieur Jean <Dupont> et Madame Marie & Jeanne/);assert.ok(whatsapp.searchParams.get('text').includes(link));
  const html=await (await fetch(base+parsed.pathname)).text();
@@ -29,6 +30,7 @@ test('lien court et partage WhatsApp nominatif pour une invitation existante ou 
  assert.ok(html.includes('property="og:url" content="https://wedding.example'+parsed.pathname+'"'));
  assert.ok(!html.includes(invitation.token));
  const old=await fetch(base+'/i/monsieur-jean-et-madame-marie');assert.equal(old.status,200);
+ const oldCompact=Buffer.from(invitation.guest.id.replace(/-/g,''),'hex').toString('base64url');const previous=await (await fetch(base+'/i/'+oldCompact)).text();assert.match(previous,/Invitation pour Monsieur Jean &lt;Dupont&gt;/);
  const me=await fetch(base+'/api/me',{headers:{Authorization:'Bearer '+invitation.token}});assert.equal(me.status,200);
  const workspace=fs.readFileSync('public/workspace.js','utf8');assert.match(workspace,/action\('WhatsApp',\(\)=>shareInvitation\(g\)\)/);
 });

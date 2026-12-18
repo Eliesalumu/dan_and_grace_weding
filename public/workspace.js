@@ -11,9 +11,11 @@ if(pendingPass){$('#login').elements.role.value='staff';$('#login-pass-hint').hi
 const formData=form=>Object.fromEntries(new FormData(form));
 const guestName=g=>g.displayName||g.name||'Invité';
 function invitationLink(g,token){
+ const names=[g.name,g.partnerName].filter(Boolean).join('-et-');
+ const slug=names.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'invite';
  const hex=String(g.id||'').replace(/-/g,'');
- if(/^[a-f0-9]{32}$/i.test(hex)){const bytes=hex.match(/../g).map(x=>String.fromCharCode(parseInt(x,16))).join('');const id=btoa(bytes).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return location.origin+'/i/'+id+'#'+encodeURIComponent(token)}
- const slug=guestName(g).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80).replace(/-+$/,'')||'invite';return location.origin+'/i/'+slug+'#invitation='+encodeURIComponent(token)
+ if(/^[a-f0-9]{32}$/i.test(hex))return location.origin+'/i/'+slug+'-'+hex.slice(0,12).toLowerCase()+'#'+encodeURIComponent(token);
+ return location.origin+'/i/'+slug+'#invitation='+encodeURIComponent(token)
 }
 function whatsappLink(g,link){return 'https://wa.me/?text='+encodeURIComponent(guestName(g)+',\n\nDaniel & Grace ont la joie de vous inviter à célébrer leur union. ✨\n\nDécouvrez votre invitation personnelle :\n'+link)}
 async function getInvitation(g){
