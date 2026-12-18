@@ -4,6 +4,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { createDatabase } = require('./database');
 const QRCode = require('qrcode');
+const {guestbookPolicy}=require('./guestbook-policy');
 
 // Local use stays on loopback; Render requires a public listener and explicit credentials.
 const onRender=process.env.RENDER==='true';
@@ -24,6 +25,7 @@ const now = () => new Date().toISOString();
 const getSetting = async key => (await db.prepare('SELECT value FROM settings WHERE key = ?').get(key))?.value;
 const setSetting = (key, value) => db.prepare('INSERT INTO settings VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key, String(value));
 const audit = (actor, action, detail) => db.prepare('INSERT INTO audit(at,actor,action,detail) VALUES(?,?,?,?)').run(now(), actor, action, detail);
+async function guestbookAccess(g){const event=JSON.parse(await getSetting('event')),manual=await getSetting('guestbook_manual_open')==='1';return guestbookPolicy(event.date,new Date(),!!g?.arrived_at,manual)}
 let passSecret;
 async function initializeDatabase(){
 if(!db.postgres)await db.exec('PRAGMA foreign_keys = ON');
@@ -141,10 +143,12 @@ const server = http.createServer(async (req,res)=>{
   }
   if(route==='/api/guestbook' && (method==='GET'||method==='PUT')){
    const g=await guest(req);if(!g)return send(res,401,{error:'Invitation invalide ou révoquée.'});
+   const access=await guestbookAccess(g);
    if(method==='GET'){
     const note=await db.prepare('SELECT message,updated_at AS "updatedAt" FROM guestbook WHERE guest_id=?').get(g.id);
-    return send(res,200,note||{message:'',updatedAt:null});
+    return send(res,200,{...access,...(note||{message:'',updatedAt:null})});
    }
+   if(!access.open)return send(res,403,{error:'Le livre d’or ouvrira le jour du mariage ou dès votre arrivée.',...access});
    const x=await body(req);
    if(typeof x.message!=='string'||!x.message.trim()||x.message.trim().length>2000)return send(res,400,{error:'Écrivez un message de 1 à 2 000 caractères.'});
    const message=x.message.trim(),updatedAt=now();
@@ -282,6 +286,12 @@ const server = http.createServer(async (req,res)=>{
     await audit(role,'modification table',name);return send(res,200,{ok:true});
    }
    if(route==='/api/admin/audit' && method==='GET')return send(res,200,await db.prepare('SELECT at,actor,action,detail FROM audit ORDER BY id DESC LIMIT 100').all());
+   if(route==='/api/admin/guestbook-access' && method==='GET')return send(res,200,{...(await guestbookAccess(null)),manual:await getSetting('guestbook_manual_open')==='1'});
+   if(route==='/api/admin/guestbook-access' && method==='PUT'){
+    const x=await body(req);if(typeof x.manual!=='boolean')return send(res,400,{error:'Choix invalide.'});
+    await setSetting('guestbook_manual_open',x.manual?'1':'0');await audit(role,'livre d’or',x.manual?'ouverture manuelle':'ouverture automatique');
+    return send(res,200,{...(await guestbookAccess(null)),manual:x.manual});
+   }
    if(route==='/api/admin/guestbook' && method==='GET'){const notes=await db.prepare('SELECT guests.name,guests.title,guests.partner_name,guests.partner_title,guestbook.message,guestbook.updated_at AS "updatedAt" FROM guestbook JOIN guests ON guests.id=guestbook.guest_id ORDER BY guestbook.updated_at DESC,guestbook.guest_id').all();return send(res,200,notes.map(note=>({name:guestDisplay(note),message:note.message,updatedAt:note.updatedAt})))}
   }
   if(route.startsWith('/api/'))return send(res,404,{error:'Route inconnue.'});

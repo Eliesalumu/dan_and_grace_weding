@@ -5,8 +5,8 @@ const vm=require('node:vm');
 
 test('un invité retrouve et modifie son mot depuis le formulaire',async()=>{
  const button={disabled:false},field={value:'',disabled:false,focus(){}},status={textContent:''},form={querySelector:()=>button,addEventListener(type,handler){this[type]=handler}};
- const elements={'#guestbook-form':form,'#guestbook-message':field,'#guestbook-status':status},calls=[];
- const context={document:{querySelector:s=>elements[s]},sessionStorage:{getItem:()=> 'token'},fetch:async(url,options={})=>{
+ const elements={'#guestbook-form':form,'#guestbook-message':field,'#guestbook-status':status,'#guestbook-details':{hidden:true},'#guestbook-availability':{hidden:false,textContent:''},'#guestbook-check':{hidden:true,addEventListener(type,fn){this[type]=fn}}},calls=[];
+ const context={document:{querySelector:s=>elements[s],addEventListener(){}},setInterval(){},Intl,Date,sessionStorage:{getItem:()=> 'token'},fetch:async(url,options={})=>{
   calls.push({url,options});return {ok:true,json:async()=>options.method==='PUT'?{message:JSON.parse(options.body).message}:{message:'Un premier mot'} };
  }};
  vm.runInNewContext(fs.readFileSync('public/guestbook.js','utf8'),context);
@@ -15,5 +15,29 @@ test('un invité retrouve et modifie son mot depuis le formulaire',async()=>{
  field.value='Tous nos vœux !';await form.submit({preventDefault(){}});
  assert.equal(JSON.parse(calls[1].options.body).message,'Tous nos vœux !');
  assert.equal(calls[1].options.headers.Authorization,'Bearer token');
+ assert.equal(field.value,'');assert.equal(field.disabled,false);
  assert.match(status.textContent,/bien été enregistré/);
+});
+
+
+test('un échec conserve le message pour réessayer',async()=>{
+ const button={disabled:false},field={value:'',disabled:false,focus(){}},status={textContent:''},form={querySelector:()=>button,addEventListener(type,handler){this[type]=handler}};
+ const elements={'#guestbook-form':form,'#guestbook-message':field,'#guestbook-status':status,'#guestbook-details':{hidden:true},'#guestbook-availability':{hidden:false,textContent:''},'#guestbook-check':{hidden:true,addEventListener(type,fn){this[type]=fn}}};
+ const context={document:{querySelector:s=>elements[s],addEventListener(){}},setInterval(){},Intl,Date,sessionStorage:{getItem:()=> 'token'},fetch:async(url,options={})=>options.method==='PUT'?{ok:false,json:async()=>({error:'Envoi impossible.'})}:{ok:true,json:async()=>({message:''})}};
+ vm.runInNewContext(fs.readFileSync('public/guestbook.js','utf8'),context);
+ await new Promise(resolve=>setImmediate(resolve));
+ field.value='Un message précieux';await form.submit({preventDefault(){}});
+ assert.equal(field.value,'Un message précieux');assert.equal(field.disabled,false);assert.equal(button.disabled,false);
+ assert.equal(status.textContent,'Envoi impossible.');
+});
+
+test('le livre verrouill\u00e9 s\u2019ouvre automatiquement apr\u00e8s mise \u00e0 jour de l\u2019acc\u00e8s',async()=>{
+ const button={disabled:false},field={value:'',disabled:false,focus(){}},status={textContent:''},form={querySelector:()=>button,addEventListener(type,handler){this[type]=handler}};
+ const details={hidden:true},availability={hidden:false,textContent:''},check={hidden:true,addEventListener(type,fn){this[type]=fn}};
+ const elements={'#guestbook-form':form,'#guestbook-message':field,'#guestbook-status':status,'#guestbook-details':details,'#guestbook-availability':availability,'#guestbook-check':check};
+ let open=false,poll;
+ const context={document:{querySelector:s=>elements[s],addEventListener(){}},setInterval:fn=>{poll=fn},Intl,Date,sessionStorage:{getItem:()=> 'token'},fetch:async()=>({ok:true,json:async()=>({open,opensAt:'2026-12-26T23:00:00.000Z',message:''})})};
+ vm.runInNewContext(fs.readFileSync('public/guestbook.js','utf8'),context);
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(details.hidden,true);assert.equal(check.hidden,false);assert.match(availability.textContent,/27 d\u00e9cembre 2026.*minuit/);
+ open=true;poll();await new Promise(resolve=>setImmediate(resolve));assert.equal(details.hidden,false);assert.equal(field.disabled,false);assert.equal(availability.hidden,true);
 });

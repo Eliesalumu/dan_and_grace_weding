@@ -18,6 +18,7 @@ test('invitations nominatives individuelles et en couple, conservation et renouv
  r=await call('/i/monsieur-jean-dupont-et-madame-marie-dupont');assert.equal(r.status,200);const html=await r.text();assert.match(html,/src="\/invitation\.js"/);assert.match(html,/href="\/invitation\.css"/);
  assert.equal((await call('/api/admin/invitation-link',json('POST',{id:invitation.guest.id},staff))).status,403);
  r=await call('/api/admin/invitation-link',json('POST',{id:invitation.guest.id},admin));assert.equal(r.status,200);assert.equal((await r.json()).token,invitation.token);
+ assert.equal((await call('/api/admin/guestbook-access',json('PUT',{manual:true},admin))).status,200);
  assert.equal((await call('/api/guestbook',json('PUT',{message:'Nos vœux à vous'},guest))).status,200);
  const notes=await (await call('/api/admin/guestbook',{headers:admin})).json();assert.equal(notes[0].name,'Monsieur Jean Dupont et Madame Marie Dupont');
  r=await call('/api/recover',json('POST',{name:'Marie Dupont',code:invitation.code}));assert.equal(r.status,200);const recovered=await r.json();assert.notEqual(recovered.token,invitation.token);

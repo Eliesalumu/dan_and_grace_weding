@@ -9,6 +9,8 @@ test('le mot appartient à son invité et seuls les administrateurs lisent le li
  const base='http://127.0.0.1:'+server.address().port;
  const call=(url,options={})=>fetch(base+url,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});
  const write=(token,message)=>call('/api/guestbook',{method:'PUT',headers:{Authorization:'Bearer '+token},body:JSON.stringify({message})});
+ const adminLogin=await call('/api/login',{method:'POST',body:JSON.stringify({role:'admin',password:'admin-demo'})});const adminCookie=adminLogin.headers.get('set-cookie').split(';')[0];
+ assert.equal((await call('/api/admin/guestbook-access',{method:'PUT',headers:{Cookie:adminCookie},body:JSON.stringify({manual:true})})).status,200);
  assert.equal((await call('/api/guestbook')).status,401);
  assert.equal((await call('/api/admin/guestbook')).status,401);
  assert.equal((await write('demo-elie','   ')).status,400);
@@ -23,4 +25,31 @@ test('le mot appartient à son invité et seuls les administrateurs lisent le li
  const notes=await (await call('/api/admin/guestbook',{headers:admin})).json();
  assert.equal(notes.length,1);assert.equal(notes[0].name,'Élie Exemple');assert.equal(notes[0].message,'Nos meilleurs vœux !');
  assert.ok(notes[0].updatedAt);
+});
+
+test('acc\u00e8s au livre selon l\u2019arriv\u00e9e, la date et la commande administrateur',async()=>{
+ const base='http://127.0.0.1:'+server.address().port;
+ const call=(url,options={})=>fetch(base+url,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});
+ const json=(method,data,headers={})=>({method,headers,body:JSON.stringify(data)});
+ const login=async(role,password)=>{const r=await call('/api/login',json('POST',{role,password}));return {Cookie:r.headers.get('set-cookie').split(';')[0]}};
+ const admin=await login('admin','admin-demo'),staff=await login('staff','protocole-demo');
+ const event=await (await call('/api/event')).json();
+ assert.equal((await call('/api/admin/event',json('PUT',{...event,date:'2099-12-27T19:00:00+01:00'},admin))).status,200);
+ assert.equal((await call('/api/admin/guestbook-access',json('PUT',{manual:false},admin))).status,200);
+ const guest={Authorization:'Bearer demo-sarah'};
+ let result=await (await call('/api/guestbook',{headers:guest})).json();assert.equal(result.open,false);
+ assert.equal((await call('/api/guestbook',json('PUT',{message:'Bonjour'},guest))).status,403);
+ assert.equal((await call('/api/admin/guestbook-access',json('PUT',{manual:true},staff))).status,403);
+ assert.equal((await call('/api/admin/guestbook-access',json('PUT',{manual:true},admin))).status,200);
+ result=await (await call('/api/guestbook',{headers:guest})).json();assert.equal(result.open,true);
+ assert.equal((await call('/api/guestbook',json('PUT',{message:'Bonjour'},guest))).status,200);
+ assert.equal((await call('/api/admin/guestbook-access',json('PUT',{manual:false},admin))).status,200);
+ result=await (await call('/api/guestbook',{headers:guest})).json();assert.equal(result.open,false);assert.equal(result.message,'Bonjour');
+ assert.equal((await call('/api/staff/checkin',json('POST',{id:'demo-sarah'},staff))).status,200);
+ result=await (await call('/api/guestbook',{headers:guest})).json();assert.equal(result.open,true);
+ assert.equal((await call('/api/guestbook',json('PUT',{message:'Nous sommes arriv\u00e9s'},guest))).status,200);
+ const unarrived={Authorization:'Bearer demo-elie'};
+ assert.equal((await (await call('/api/guestbook',{headers:unarrived})).json()).open,false);
+ assert.equal((await call('/api/admin/event',json('PUT',{...event,date:'2000-01-01T19:00:00+01:00'},admin))).status,200);
+ assert.equal((await (await call('/api/guestbook',{headers:unarrived})).json()).open,true);
 });

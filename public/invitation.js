@@ -18,7 +18,7 @@ async function initialize(){
   $('#event-place').textContent=eventData.venue;$('#event-address').textContent=eventData.address||'';$('#event-city').textContent=eventData.city||'';$('#event-reference').textContent=eventData.reference||'';const dress=(eventData.dress||'').trim();$('#event-dress').textContent=dress&&!/^(à confirmer|à préciser|à venir)$/i.test(dress)?'Tenue : '+dress:'';
   if(eventData.addressNote){$('#event-note').textContent=eventData.addressNote;$('#event-note-details').hidden=false}
   try{const map=new URL(eventData.mapUrl);if(map.protocol==='https:'){$('#event-map').href=map.href;$('#event-map').hidden=false}}catch{}
-  $('#rsvp-status').textContent=statusText(g.rsvp);
+  $('#rsvp-prompt').hidden=!!g.arrivedAt;$('#rsvp-status').textContent=statusText(g.rsvp);
   const placed=g.table&&g.seat;$('#place-values').hidden=!placed;$('#table-name').textContent=placed?g.table:'';$('#seat-number').textContent=placed?String(g.seat).padStart(2,'0'):'';$('#seat-label').textContent=g.partnerName?'SIÈGE DE LA PREMIÈRE PERSONNE':'SIÈGE';$('#seat-message').textContent=placed?(g.partnerName?'Ce siège est celui de la première personne. Notre équipe vous guidera pour la seconde.':'Nous serons heureux de vous accueillir à cette place.'):'Retrouvez ici le plan de la salle.';$('#plan-label').textContent=placed?g.table+' · SIÈGE '+String(g.seat).padStart(2,'0'):'';
   $('#invitation').hidden=false;$('#open-envelope').disabled=false;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)openInvitation();
@@ -27,5 +27,8 @@ async function initialize(){
  }catch{sessionStorage.removeItem('wedding-invitation');$('#opening-content').hidden=true;$('#opening-error').hidden=false}
 }
 initialize();
+async function refreshArrival(){if(!sessionStorage.getItem('wedding-invitation'))return;try{const data=await api('/api/me');$('#rsvp-prompt').hidden=!!data.guest.arrivedAt}catch{}}
+setInterval(()=>{if(document.visibilityState!=='hidden')refreshArrival()},30000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshArrival()});
 document.querySelectorAll('[data-rsvp]').forEach(button=>button.addEventListener('click',async()=>{const buttons=[...document.querySelectorAll('[data-rsvp]')];buttons.forEach(b=>b.disabled=true);$('#rsvp-status').textContent='Enregistrement…';try{const result=await api('/api/rsvp',{method:'PUT',body:JSON.stringify({status:button.dataset.rsvp})});$('#rsvp-status').textContent=statusText(result.status);if(result.status==='confirmed')document.dispatchEvent(new CustomEvent('wedding:confirmed'))}catch(error){$('#rsvp-status').textContent=error.message}finally{buttons.forEach(b=>b.disabled=false)}}));
 $('#calendar').addEventListener('click',()=>{if(!eventData)return;const date=new Date(eventData.date),fmt=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),safe=s=>String(s).replace(/[\\;,\n]/g,' ');const location=[eventData.venue,eventData.address,eventData.city].filter(Boolean).join(' — ');const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Daniel and Grace//Wedding//FR','BEGIN:VEVENT','UID:daniel-grace-wedding@example.invalid','DTSTAMP:'+fmt(new Date()),'DTSTART:'+fmt(date),'SUMMARY:Mariage de Daniel et Grace','LOCATION:'+safe(location),'DESCRIPTION:'+safe(eventData.reference||''),'END:VEVENT','END:VCALENDAR'].join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='mariage-daniel-grace.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});

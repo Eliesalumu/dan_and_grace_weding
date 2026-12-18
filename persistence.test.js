@@ -24,8 +24,8 @@ test('les invités et leur réponse persistent après redémarrage', {timeout:20
   assert.equal(created.status,201);
   const invite=await created.json(),headers={Authorization:'Bearer '+invite.token};
   assert.equal((await call(base,'/api/rsvp',{method:'PUT',headers,body:JSON.stringify({status:'confirmed'})})).status,200);
-  assert.equal((await call(base,'/api/guestbook',{method:'PUT',headers,body:JSON.stringify({message:'Tous nos vœux de bonheur !'})})).status,200);
   assert.equal((await call(base,'/api/staff/checkin',{method:'POST',headers:{Cookie:cookie},body:JSON.stringify({id:invite.guest.id})})).status,200);
+  assert.equal((await call(base,'/api/guestbook',{method:'PUT',headers,body:JSON.stringify({message:'Tous nos vœux de bonheur !'})})).status,200);
   assert.equal((await call(base,'/api/staff/seated',{method:'POST',headers:{Cookie:cookie},body:JSON.stringify({id:invite.guest.id})})).status,200);
   await stop();child=null;
   base=await start();
