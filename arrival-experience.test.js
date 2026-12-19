@@ -1,0 +1,39 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm');
+
+test('l’accueil remplace les rappels avant arrivée sans perdre la place ni le pass',()=>{
+ const elements={
+  '#personal-details-wrapper':{open:true},
+  '#guest-message':{textContent:'Un message des mariés.'},
+  '.discover':{firstChild:{nodeValue:'DÉCOUVRIR MON INVITATION '},setAttribute(key,value){this[key]=value}},
+  '#place-panel h2 i':{textContent:'vous attend.'},
+  '#seat-message':{textContent:'Nous serons heureux de vous accueillir à cette place.'},
+  '.pass-panel > p:not(.eyebrow)':{textContent:'Présentez ce QR à notre équipe.'},
+  '.inv-ending > p':{innerHTML:'Nous avons hâte de vivre<br>ce moment avec vous.'},
+  '#arrival-place':{hidden:true,textContent:''}
+ };
+ const classes=new Set(),listeners={};
+ const document={querySelector:selector=>elements[selector],body:{classList:{toggle(name,on){on?classes.add(name):classes.delete(name)}}},addEventListener(type,fn){listeners[type]=fn}};
+ vm.runInNewContext(fs.readFileSync('public/arrival-experience.js','utf8'),{document});
+ const guest={arrivedAt:null,table:'Jasmin',seat:4,partnerName:''};
+ listeners['wedding:guest']({detail:guest});
+ assert.equal(elements['#personal-details-wrapper'].open,true);assert.equal(elements['#arrival-place'].hidden,true);assert.equal(elements['.discover'].href,'#carte');
+ guest.arrivedAt='2026-12-27T18:00:00Z';listeners['wedding:guest']({detail:guest});
+ assert.ok(classes.has('guest-arrived'));assert.equal(elements['#personal-details-wrapper'].open,false);
+ assert.match(elements['#guest-message'].textContent,/bonheur.*retrouver/);assert.equal(elements['.discover'].href,'#arrival-welcome');
+ assert.match(elements['#arrival-place'].textContent,/Table Jasmin · Siège 04/);assert.equal(elements['#arrival-place'].hidden,false);
+ assert.doesNotMatch(elements['#place-panel h2 i'].textContent,/attend/);assert.match(elements['.pass-panel > p:not(.eyebrow)'].textContent,/disponible/);
+ elements['#personal-details-wrapper'].open=true;listeners['wedding:guest']({detail:guest});assert.equal(elements['#personal-details-wrapper'].open,true);
+ guest.partnerName='Marie';listeners['wedding:guest']({detail:guest});assert.match(elements['#arrival-place'].textContent,/première personne/);
+ guest.seatedAt='2026-12-27T18:10:00Z';listeners['wedding:guest']({detail:guest});assert.match(elements['#arrival-place'].textContent,/Profitez/);assert.doesNotMatch(elements['#seat-message'].textContent,/accompagne/);
+ guest.arrivedAt=null;listeners['wedding:guest']({detail:guest});assert.equal(elements['#personal-details-wrapper'].open,true);assert.equal(elements['#arrival-place'].hidden,true);assert.equal(elements['#guest-message'].textContent,'Un message des mariés.');assert.equal(elements['.discover'].href,'#carte');
+});
+
+test('la nouvelle section de bienvenue précède les informations de l’invitation',()=>{
+ const html=fs.readFileSync('public/invitation.html','utf8');
+ assert.ok(html.indexOf('id="arrival-welcome"')<html.indexOf('class="inv-information"'));
+ assert.ok(html.indexOf('id="personal-details-wrapper"')<html.indexOf('class="personal-details"'));
+ assert.match(html,/<details id="personal-details-wrapper"[^>]* open>/);
+ assert.match(html,/src="\/arrival-experience\.js" defer/);
+});

@@ -28,8 +28,8 @@ async function initialize(){
   if(eventData.addressNote){$('#event-note').textContent=eventData.addressNote;$('#event-note-details').hidden=false}
   try{const map=new URL(eventData.mapUrl);if(map.protocol==='https:'){$('#event-map').href=map.href;$('#event-map').hidden=false}}catch{}
   $('#rsvp-prompt').hidden=!!g.arrivedAt;$('#rsvp-status').textContent=statusText(g.rsvp);
-  document.dispatchEvent(new CustomEvent('wedding:guest',{detail:g}));
   const placed=g.table&&g.seat;$('#place-values').hidden=!placed;$('#table-name').textContent=placed?g.table:'';$('#seat-number').textContent=placed?String(g.seat).padStart(2,'0'):'';$('#seat-label').textContent=g.partnerName?'SIÈGE DE LA PREMIÈRE PERSONNE':'SIÈGE';$('#seat-message').textContent=placed?(g.partnerName?'Ce siège est celui de la première personne. Notre équipe vous guidera pour la seconde.':'Nous serons heureux de vous accueillir à cette place.'):'Retrouvez ici le plan de la salle.';$('#plan-label').textContent=placed?g.table+' · SIÈGE '+String(g.seat).padStart(2,'0'):'';
+  document.dispatchEvent(new CustomEvent('wedding:guest',{detail:g}));
   $('#invitation').hidden=false;$('#open-envelope').disabled=false;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)openInvitation(true);
   try{const pass=await api('/api/pass');$('#qr').src=pass.image;$('#download-pass').href=pass.image}catch{$('#download-pass').textContent='Pass indisponible pour le moment.';$('#download-pass').removeAttribute('href')}

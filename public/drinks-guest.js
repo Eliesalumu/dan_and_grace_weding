@@ -1,5 +1,5 @@
 (() => {
- const $=s=>document.querySelector(s),welcome=$('#arrival-welcome'),people=$('#drink-people'),options=$('#drink-options'),loading=$('#drink-loading'),status=$('#drink-status'),otherForm=$('#drink-other-form'),other=$('#drink-other'),search=$('#drink-search'),categories=$('#drink-categories');
+ const $=s=>document.querySelector(s),welcome=$('#arrival-welcome'),people=$('#drink-people'),options=$('#drink-options'),loading=$('#drink-loading'),status=$('#drink-status'),otherForm=$('#drink-other-form'),other=$('#drink-other'),search=$('#drink-search'),categories=$('#drink-categories'),selection=$('#drink-selection'),selectionSummary=$('#drink-selection-summary');
  let arrived=false,data=null,active='primary',busy=false,syncing=false,generation=0,category='Populaires';
  const request=async(method='GET',body)=>{
   const response=await fetch('/api/drinks',{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+(sessionStorage.getItem('wedding-invitation')||'')},...(body?{body:JSON.stringify(body)}:{})});
@@ -10,6 +10,8 @@
   people.replaceChildren();options.replaceChildren();categories.replaceChildren();
   if(!data.people.some(p=>p.person===active))active='primary';
   const selected=data.people.find(p=>p.person===active);
+  const complete=data.people.every(person=>person.drink);
+  selectionSummary.textContent=complete?(data.people.length===1?'Votre choix : '+selected.drink+' · Modifier':'Vos choix sont enregistrés · Voir ou modifier'):'Choisir '+(data.people.length===1?'ma boisson':'nos boissons');
   if(data.people.length>1)data.people.forEach(person=>{
    const button=document.createElement('button');button.type='button';button.className='drink-person';button.textContent=person.name+(person.drink?' ✓':'');button.disabled=busy;button.setAttribute('aria-pressed',String(person.person===active));button.addEventListener('click',()=>{active=person.person;otherForm.hidden=true;status.textContent='';render()});people.append(button);
   });
@@ -32,12 +34,12 @@
  search.addEventListener('input',render);
  async function load(){
   const current=++generation;loading.hidden=false;loading.textContent='Chargement des boissons…';
-  try{const result=await request();if(current!==generation||!arrived)return;data=result;active=data.people.find(p=>!p.drink)?.person||'primary';loading.hidden=true;status.textContent='';render()}
+  try{const result=await request();if(current!==generation||!arrived)return;data=result;active=data.people.find(p=>!p.drink)?.person||'primary';loading.hidden=true;selection.hidden=false;selection.open=!data.people.every(person=>person.drink);status.textContent='';render()}
   catch{if(current!==generation||!arrived)return;loading.textContent='Les boissons sont momentanément indisponibles. ';const retry=document.createElement('button');retry.type='button';retry.textContent='Réessayer';retry.addEventListener('click',load);loading.append(retry)}
  }
  async function choose(drink){
   if(busy)return;busy=true;generation++;status.textContent='Enregistrement…';render();
-  try{const person=active,result=await request('PUT',{person,drink});if(!arrived)return;data=result;otherForm.hidden=true;const missing=data.people.find(p=>p.person!==person&&!p.drink);active=missing?.person||person;if(missing){search.value='';category='Populaires'}status.textContent=missing?'Choix enregistré. '+missing.name+', à vous de choisir.':'Merci ! Votre choix est transmis à notre équipe.'}
+  try{const person=active,result=await request('PUT',{person,drink});if(!arrived)return;data=result;otherForm.hidden=true;const missing=data.people.find(p=>p.person!==person&&!p.drink);active=missing?.person||person;if(missing){search.value='';category='Populaires'}else{selection.open=false;selectionSummary.focus({preventScroll:true})}status.textContent=missing?'Choix enregistré. '+missing.name+', à vous de choisir.':'Merci ! Votre choix est transmis à notre équipe.'}
   catch(error){status.textContent=error.message||'Impossible d’enregistrer votre choix. Réessayez.'}
   finally{busy=false;render()}
  }
@@ -50,6 +52,6 @@
   const now=!!event.detail?.arrivedAt;welcome.hidden=!now;
   if(now&&!arrived){arrived=true;load()}
   else if(now&&arrived)sync();
-  else if(!now&&arrived){arrived=false;generation++;data=null;people.replaceChildren();options.replaceChildren();otherForm.hidden=true;status.textContent=''}
+  else if(!now&&arrived){arrived=false;generation++;data=null;people.replaceChildren();options.replaceChildren();otherForm.hidden=true;selection.hidden=true;status.textContent=''}
  });
 })();

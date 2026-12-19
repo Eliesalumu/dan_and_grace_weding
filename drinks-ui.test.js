@@ -5,7 +5,7 @@ function element(){return {children:[],attrs:{},hidden:false,value:'',textConten
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 
 test('le choix apparaît après le scan et reste distinct pour les deux invités',async()=>{
- const ids=['arrival-welcome','drink-people','drink-options','drink-loading','drink-status','drink-other-form','drink-other','drink-search','drink-categories'];
+ const ids=['arrival-welcome','drink-people','drink-options','drink-loading','drink-status','drink-other-form','drink-other','drink-search','drink-categories','drink-selection','drink-selection-summary'];
  const elements=Object.fromEntries(ids.map(id=>['#'+id,element()])),listeners={},calls=[];
  elements['#drink-other-form'].hidden=true;
  const menu=[{label:'Castel',category:'Bières',image:null,fallback:'drink-beer.svg'},{label:'Maltina',category:'Malt et énergie',image:null,fallback:'drink-malt.svg'}];
@@ -16,11 +16,13 @@ test('le choix apparaît après le scan et reste distinct pour les deux invités
  listeners['wedding:guest']({detail:{arrivedAt:null}});assert.equal(elements['#arrival-welcome'].hidden,true);assert.equal(calls.length,0);
  listeners['wedding:guest']({detail:{arrivedAt:'2026-12-27'}});await flush();
  assert.equal(elements['#arrival-welcome'].hidden,false);assert.equal(elements['#drink-people'].children.length,2);
+ assert.equal(elements['#drink-selection'].open,true);
  assert.equal(elements['#drink-options'].children[0].children[0].src,'/drink-beer.svg');
  elements['#drink-options'].children[0].click();await flush();
  assert.equal(people[0].drink,'Castel');assert.equal(people[1].drink,null);assert.match(elements['#drink-status'].textContent,/Marie/);
  elements['#drink-options'].children.find(option=>option.children[1].textContent==='Maltina').click();await flush();
  assert.equal(people[1].drink,'Maltina');assert.match(elements['#drink-status'].textContent,/transmis/);
+ assert.equal(elements['#drink-selection'].open,false);assert.match(elements['#drink-selection-summary'].textContent,/enregistrés/);
  listeners['wedding:guest']({detail:{arrivedAt:'2026-12-27'}});await flush();assert.equal(calls.length,4);
  listeners['wedding:guest']({detail:{arrivedAt:null}});assert.equal(elements['#arrival-welcome'].hidden,true);
 });
