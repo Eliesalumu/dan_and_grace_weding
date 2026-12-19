@@ -5,10 +5,16 @@ if(location.hash.startsWith('#invitation=')||(/^\/i\//.test(location.pathname)&&
 }
 const api=async(url,options={})=>{const token=sessionStorage.getItem('wedding-invitation');const response=await fetch(url,{...options,headers:{'Content-Type':'application/json',Authorization:'Bearer '+(token||''),...(options.headers||{})}});const data=await response.json();if(!response.ok)throw Error(data.error||'Une erreur est survenue.');return data};
 let eventData;
-function openInvitation(){const opening=$('#opening');opening.classList.add('opened');document.body.classList.remove('opening-active');document.body.classList.add('invitation-revealed');setTimeout(()=>{opening.hidden=true},1800)}
-document.body.classList.add('opening-active');
-$('#open-envelope').addEventListener('click',openInvitation);
-$('#skip').addEventListener('click',()=>{if(!$('#open-envelope').disabled)openInvitation()});
+let openingStarted=false;
+function openInvitation(immediate=false){
+ if(openingStarted)return;openingStarted=true;
+ const opening=$('#opening');opening.classList.add('opened');$('#open-envelope').disabled=true;$('#skip').disabled=true;
+ const finish=()=>{opening.hidden=true;$('#invitation').inert=false;document.body.classList.remove('opening-active');document.body.classList.add('invitation-revealed')};
+ if(immediate)finish();else setTimeout(finish,2400);
+}
+document.body.classList.add('opening-active');$('#invitation').inert=true;
+$('#open-envelope').addEventListener('click',()=>openInvitation());
+$('#skip').addEventListener('click',()=>{if(!$('#open-envelope').disabled)openInvitation(true)});
 const statusText=status=>({pending:'Votre réponse est en attente.',confirmed:'Votre présence est confirmée. Nous avons hâte de vous retrouver !',declined:'Votre réponse a bien été enregistrée.'}[status]);
 async function initialize(){
  try{
@@ -21,7 +27,7 @@ async function initialize(){
   $('#rsvp-prompt').hidden=!!g.arrivedAt;$('#rsvp-status').textContent=statusText(g.rsvp);
   const placed=g.table&&g.seat;$('#place-values').hidden=!placed;$('#table-name').textContent=placed?g.table:'';$('#seat-number').textContent=placed?String(g.seat).padStart(2,'0'):'';$('#seat-label').textContent=g.partnerName?'SIÈGE DE LA PREMIÈRE PERSONNE':'SIÈGE';$('#seat-message').textContent=placed?(g.partnerName?'Ce siège est celui de la première personne. Notre équipe vous guidera pour la seconde.':'Nous serons heureux de vous accueillir à cette place.'):'Retrouvez ici le plan de la salle.';$('#plan-label').textContent=placed?g.table+' · SIÈGE '+String(g.seat).padStart(2,'0'):'';
   $('#invitation').hidden=false;$('#open-envelope').disabled=false;
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)openInvitation();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)openInvitation(true);
   try{const pass=await api('/api/pass');$('#qr').src=pass.image;$('#download-pass').href=pass.image}catch{$('#download-pass').textContent='Pass indisponible pour le moment.';$('#download-pass').removeAttribute('href')}
   try{const plan=await api('/api/floorplan'),map=$('#guest-plan');plan.tables.forEach(t=>{const el=document.createElement('span');el.className='floor-table '+(t.shape==='rectangle'?'rectangle ':'')+(t.name===plan.myTable?'mine':'');el.style.left=t.x+'%';el.style.top=t.y+'%';el.textContent=t.name;map.append(el)})}catch{$('#plan-label').textContent='Le plan est indisponible pour le moment.'}
  }catch{sessionStorage.removeItem('wedding-invitation');$('#opening-content').hidden=true;$('#opening-error').hidden=false}
