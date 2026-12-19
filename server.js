@@ -69,7 +69,7 @@ const publicGuest = g => ({id:g.id,name:g.name,title:g.title||'',partnerName:g.p
 const invitationKey=()=>crypto.createHmac('sha256',passSecret).update('invitation-token-v1').digest();
 function sealInvitation(token,id){const iv=crypto.randomBytes(12),cipher=crypto.createCipheriv('aes-256-gcm',invitationKey(),iv);cipher.setAAD(Buffer.from(id));const encrypted=Buffer.concat([cipher.update(token,'utf8'),cipher.final()]);return [iv,cipher.getAuthTag(),encrypted].map(x=>x.toString('base64url')).join('.')}
 function openInvitation(ciphertext,id){const parts=String(ciphertext||'').split('.');if(parts.length!==3)throw Error('Lien personnel indisponible.');const [iv,tag,data]=parts.map(x=>Buffer.from(x,'base64url'));const decipher=crypto.createDecipheriv('aes-256-gcm',invitationKey(),iv);decipher.setAAD(Buffer.from(id));decipher.setAuthTag(tag);return Buffer.concat([decipher.update(data),decipher.final()]).toString('utf8')}
-const types = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.ics':'text/calendar; charset=utf-8'};
+const types = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.mp3':'audio/mpeg','.webp':'image/webp','.svg':'image/svg+xml','.ics':'text/calendar; charset=utf-8'};
 function send(res, status, value, type='application/json; charset=utf-8', headers={}) {
   res.writeHead(status, {'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...headers});
   res.end(typeof value === 'string' || Buffer.isBuffer(value) ? value : JSON.stringify(value));

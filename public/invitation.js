@@ -6,14 +6,17 @@ if(location.hash.startsWith('#invitation=')||(/^\/i\//.test(location.pathname)&&
 const api=async(url,options={})=>{const token=sessionStorage.getItem('wedding-invitation');const response=await fetch(url,{...options,headers:{'Content-Type':'application/json',Authorization:'Bearer '+(token||''),...(options.headers||{})}});const data=await response.json();if(!response.ok)throw Error(data.error||'Une erreur est survenue.');return data};
 let eventData;
 let openingStarted=false;
+function playDoorSound(){
+ try{const sound=$('#door-sound');sound.currentTime=0;sound.volume=.55;const playback=sound.play();if(playback&&typeof playback.catch==='function')playback.catch(()=>{})}catch{}
+}
 function openInvitation(immediate=false){
  if(openingStarted)return;openingStarted=true;
  const opening=$('#opening');opening.classList.add('opened');$('#open-envelope').disabled=true;$('#skip').disabled=true;
- const finish=()=>{opening.hidden=true;$('#invitation').inert=false;document.body.classList.remove('opening-active');document.body.classList.add('invitation-revealed')};
+ const finish=()=>{try{const sound=$('#door-sound');sound.pause();sound.currentTime=0}catch{}opening.hidden=true;$('#invitation').inert=false;document.body.classList.remove('opening-active');document.body.classList.add('invitation-revealed')};
  if(immediate)finish();else setTimeout(finish,2400);
 }
 document.body.classList.add('opening-active');$('#invitation').inert=true;
-$('#open-envelope').addEventListener('click',()=>openInvitation());
+$('#open-envelope').addEventListener('click',()=>{if(openingStarted||$('#open-envelope').disabled)return;playDoorSound();openInvitation()});
 $('#skip').addEventListener('click',()=>{if(!$('#open-envelope').disabled)openInvitation(true)});
 const statusText=status=>({pending:'Votre réponse est en attente.',confirmed:'Votre présence est confirmée. Nous avons hâte de vous retrouver !',declined:'Votre réponse a bien été enregistrée.'}[status]);
 async function initialize(){
