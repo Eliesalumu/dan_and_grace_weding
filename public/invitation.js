@@ -28,6 +28,7 @@ async function initialize(){
   if(eventData.addressNote){$('#event-note').textContent=eventData.addressNote;$('#event-note-details').hidden=false}
   try{const map=new URL(eventData.mapUrl);if(map.protocol==='https:'){$('#event-map').href=map.href;$('#event-map').hidden=false}}catch{}
   $('#rsvp-prompt').hidden=!!g.arrivedAt;$('#rsvp-status').textContent=statusText(g.rsvp);
+  document.dispatchEvent(new CustomEvent('wedding:guest',{detail:g}));
   const placed=g.table&&g.seat;$('#place-values').hidden=!placed;$('#table-name').textContent=placed?g.table:'';$('#seat-number').textContent=placed?String(g.seat).padStart(2,'0'):'';$('#seat-label').textContent=g.partnerName?'SIÈGE DE LA PREMIÈRE PERSONNE':'SIÈGE';$('#seat-message').textContent=placed?(g.partnerName?'Ce siège est celui de la première personne. Notre équipe vous guidera pour la seconde.':'Nous serons heureux de vous accueillir à cette place.'):'Retrouvez ici le plan de la salle.';$('#plan-label').textContent=placed?g.table+' · SIÈGE '+String(g.seat).padStart(2,'0'):'';
   $('#invitation').hidden=false;$('#open-envelope').disabled=false;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)openInvitation(true);
@@ -36,7 +37,7 @@ async function initialize(){
  }catch{sessionStorage.removeItem('wedding-invitation');$('#opening-content').hidden=true;$('#opening-error').hidden=false}
 }
 initialize();
-async function refreshArrival(){if(!sessionStorage.getItem('wedding-invitation'))return;try{const data=await api('/api/me'),prompt=$('#rsvp-prompt'),arrived=!!data.guest.arrivedAt,justArrived=arrived&&!prompt.hidden;prompt.hidden=arrived;if(justArrived)document.dispatchEvent(new Event('wedding:arrival'))}catch{}}
+async function refreshArrival(){if(!sessionStorage.getItem('wedding-invitation'))return;try{const data=await api('/api/me'),prompt=$('#rsvp-prompt'),arrived=!!data.guest.arrivedAt,justArrived=arrived&&!prompt.hidden;prompt.hidden=arrived;document.dispatchEvent(new CustomEvent('wedding:guest',{detail:data.guest}));if(justArrived)document.dispatchEvent(new Event('wedding:arrival'))}catch{}}
 setInterval(()=>{if(document.visibilityState!=='hidden')refreshArrival()},10000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshArrival()});
 document.querySelectorAll('[data-rsvp]').forEach(button=>button.addEventListener('click',async()=>{const buttons=[...document.querySelectorAll('[data-rsvp]')];buttons.forEach(b=>b.disabled=true);$('#rsvp-status').textContent='Enregistrement…';try{const result=await api('/api/rsvp',{method:'PUT',body:JSON.stringify({status:button.dataset.rsvp})});$('#rsvp-status').textContent=statusText(result.status);if(result.status==='confirmed')document.dispatchEvent(new CustomEvent('wedding:confirmed'))}catch(error){$('#rsvp-status').textContent=error.message}finally{buttons.forEach(b=>b.disabled=false)}}));

@@ -24,12 +24,15 @@ test('PostgreSQL conserve les invitations, messages et états entre deux démarr
   assert.equal((await call(base,'/api/guestbook',json('PUT',{message:'Tous nos vœux'},guest))).status,200);
   assert.equal((await call(base,'/api/staff/seated',json('POST',{id:invite.guest.id},admin))).status,409);
   assert.equal((await call(base,'/api/staff/checkin',json('POST',{id:invite.guest.id},admin))).status,200);
+  assert.equal((await call(base,'/api/drinks',json('PUT',{person:'primary',drink:'Castel'},guest))).status,200);
+  assert.equal((await call(base,'/api/drinks',json('PUT',{person:'partner',drink:'Maltina'},guest))).status,200);
   assert.equal((await call(base,'/api/staff/seated',json('POST',{id:invite.guest.id},admin))).status,200);
   response=await call(base,'/api/pass',{headers:guest});const image=(await response.json()).image,png=PNG.sync.read(Buffer.from(image.split(',')[1],'base64'));
   const qr=jsQR(new Uint8ClampedArray(png.data),png.width,png.height);assert.ok(qr);
   await stop();base=await start();admin=await login(base);
   assert.equal((await (await call(base,'/api/admin/guestbook-access',{headers:admin})).json()).manual,true);
   const me=await (await call(base,'/api/me',{headers:guest})).json();assert.equal(me.guest.name,'Invité durable');assert.ok(me.guest.arrivedAt);assert.ok(me.guest.seatedAt);
+  assert.deepEqual((await (await call(base,'/api/drinks',{headers:guest})).json()).people.map(person=>person.drink),['Castel','Maltina']);
   assert.equal(me.guest.displayName,'Monsieur Invité durable et Madame Conjointe durable');
   assert.equal((await (await call(base,'/api/admin/invitation-link',json('POST',{id:invite.guest.id},admin))).json()).token,invite.token);
   assert.equal((await (await call(base,'/api/guestbook',{headers:guest})).json()).message,'Tous nos vœux');
