@@ -13,7 +13,7 @@ function setup({reduced=false,invalid=false,audioRejected=false}={}){
  vm.runInNewContext(fs.readFileSync('public/invitation.js','utf8'),context);return {elements,timers,bodyClasses,sound};
 }
 test('les portes s\u2019ouvrent puis rendent l\u2019invitation interactive',async()=>{
- const html=fs.readFileSync('public/invitation.html','utf8');assert.match(html,/wedding-door\.css/);assert.match(html,/door-leaf door-left/);assert.match(html,/door-leaf door-right/);assert.match(html,/<audio id="door-sound" src="\/door-opening\.mp3"/);
+ const html=fs.readFileSync('public/invitation.html','utf8');assert.match(html,/wedding-door\.css/);assert.match(html,/door-leaf door-left/);assert.match(html,/door-leaf door-right/);assert.match(html,/<audio id="door-sound" src="\/door-reveal\.mp3"/);
  const ui=setup();await new Promise(resolve=>setImmediate(resolve));assert.equal(ui.elements.get('#invitation').inert,true);assert.equal(ui.elements.get('#open-envelope').disabled,false);assert.equal(ui.sound.plays,0);
  ui.elements.get('#open-envelope').click();assert.equal(ui.sound.plays,1);assert.equal(ui.sound.volume,.55);assert.equal(ui.elements.get('#opening').hidden,false);assert.equal(ui.elements.get('#invitation').inert,true);assert.equal(ui.bodyClasses.has('opening-active'),true);
  const animation=ui.timers.find(t=>t.ms===2400);assert.ok(animation);animation.fn();assert.equal(ui.elements.get('#opening').hidden,true);assert.equal(ui.elements.get('#invitation').inert,false);assert.equal(ui.bodyClasses.has('opening-active'),false);assert.equal(ui.bodyClasses.has('invitation-revealed'),true);assert.equal(ui.sound.pauses,1);
