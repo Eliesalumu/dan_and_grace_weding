@@ -1,0 +1,45 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+
+test('la carte et la réponse restent visibles sans attendre le défilement',()=>{
+ const selectors=['.inv-card','.response-section','.pass-panel','.landing-message'];
+ const elements=Object.fromEntries(selectors.map(name=>[name,{
+  classes:new Set(),classList:{add(value){elements[name].classes.add(value)}},style:{setProperty(){}}
+ }]));
+ const observed=[];
+ class Observer{observe(element){observed.push(element)}unobserve(){}}
+ const document={querySelectorAll(selector){return selectors.filter(name=>selector.split(', ').includes(name)).map(name=>elements[name])},addEventListener(){}};
+ vm.runInNewContext(fs.readFileSync('public/motion.js','utf8'),{document,window:{IntersectionObserver:Observer},IntersectionObserver:Observer,matchMedia:()=>({matches:false})});
+ assert.equal(elements['.inv-card'].classes.has('motion-reveal'),false);
+ assert.equal(elements['.response-section'].classes.has('motion-reveal'),false);
+ assert.ok(observed.includes(elements['.pass-panel']));
+ assert.ok(observed.includes(elements['.landing-message']));
+});
+
+test('les changements rapides du diaporama attendent la fin du fondu',async()=>{
+ function el(initial=[]){
+  const classes=new Set(initial);
+  return {style:{},classes,classList:{add:name=>classes.add(name),remove:name=>classes.delete(name),contains:name=>classes.has(name),toggle(name,on){on?classes.add(name):classes.delete(name)}},addEventListener(event,fn){this[event]=fn},setAttribute(){},offsetWidth:1};
+ }
+ const slides=Array.from({length:5},(_,i)=>el(i===0?['active']:[])),prev=el(),next=el(),pause=el(),count=el();
+ const timers=new Map();let timerId=0;
+ const document={body:{classList:{contains:name=>name==='invitation-page'}},hidden:false,querySelectorAll:()=>slides,querySelector:s=>({'.slide-count':count,'.slide-pause':pause,'.slide-prev':prev,'.slide-next':next}[s]),addEventListener(){}};
+ const context={document,matchMedia:()=>({matches:false,addEventListener(){}}),setTimeout:(fn,delay)=>{const id=++timerId;timers.set(id,{fn,delay});return id},clearTimeout:id=>timers.delete(id),Image:class{set src(value){this.onload()}}};
+ const flush=()=>new Promise(resolve=>setImmediate(resolve));
+ const finishTransition=()=>{const entry=[...timers].find(([,timer])=>timer.delay===950);assert.ok(entry);timers.delete(entry[0]);entry[1].fn()};
+ vm.runInNewContext(fs.readFileSync('public/slideshow.js','utf8'),context);
+ await flush();
+ next.click();await flush();
+ assert.equal(slides[0].classes.has('leaving'),true);
+ assert.equal(slides[1].classes.has('active'),true);
+ prev.click();
+ assert.equal(slides[1].classes.has('active'),true);
+ finishTransition();await flush();
+ assert.equal(slides[0].classes.has('active'),true);
+ assert.equal(slides[1].classes.has('leaving'),true);
+ finishTransition();
+ assert.equal(slides[1].classes.has('leaving'),false);
+ assert.equal(slides[1].classes.has('slide-reset'),false);
+});

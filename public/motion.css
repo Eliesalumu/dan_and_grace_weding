@@ -8,7 +8,8 @@
 .slide-image{transition:opacity .85s ease,transform 4.5s ease;z-index:0}
 .slide-image.leaving{opacity:1;z-index:1}
 .invitation-page .slide-image{transition:opacity .9s ease-in-out,transform 4.5s ease}
-.invitation-page .slide-image.leaving{opacity:0}
+.invitation-page .slide-image.leaving{opacity:1;animation:portrait-drift 4.6s ease-out both}
+.invitation-page .slide-image.slide-reset{transition:none;animation:none}
 .slide-image.active{z-index:2;animation:portrait-drift 4.6s ease-out both}
 .landing-shade,.inv-shade{z-index:3;pointer-events:none}
 .landing-top,.inv-top,.landing-center,.inv-hero-copy,.slide-controls,.landing-scroll{z-index:5}
@@ -74,7 +75,7 @@
  .slide-controls{gap:9px}
 }
 @media(prefers-reduced-motion:reduce){
- .slide-image.active,.opening-monogram,.opening-greeting,.open-envelope,.landing-center>*,.invitation-revealed .inv-hero-copy>*,.seal-mark:after{animation:none!important}
+ .slide-image.active,.invitation-page .slide-image.leaving,.opening-monogram,.opening-greeting,.open-envelope,.landing-center>*,.invitation-revealed .inv-hero-copy>*,.seal-mark:after{animation:none!important}
  .ambient-lights,.celebration{display:none!important}
  .motion-reveal{opacity:1;transform:none;transition:none}
 }

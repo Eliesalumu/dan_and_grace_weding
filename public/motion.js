@@ -2,7 +2,8 @@
  const media=matchMedia('(prefers-reduced-motion: reduce)');
  if(media.matches)return;
  if('IntersectionObserver' in window){
-  const targets=document.querySelectorAll('.landing-message, .venue-section, .recovery-copy, .recovery-card, .inv-card, .response-section, .place-panel, .pass-panel, .inv-ending');
+  // Keep the first information sections visible immediately after the invitation opens.
+  const targets=document.querySelectorAll('.landing-message, .venue-section, .recovery-copy, .recovery-card, .place-panel, .pass-panel, .inv-ending');
   const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('motion-visible');observer.unobserve(entry.target)}}),{threshold:.08});
   targets.forEach((target,i)=>{target.classList.add('motion-reveal');target.style.setProperty('--motion-delay',(i%2)*120+'ms');observer.observe(target)});
  }
