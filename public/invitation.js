@@ -17,14 +17,11 @@ function openInvitation(immediate=false){
 }
 document.body.classList.add('opening-active');$('#invitation').inert=true;
 const opener=$('#open-envelope');
-let swipeStart=null,swipeProgress=0,ignoreSwipeClick=false;
 function activateOpening(){if(openingStarted||opener.disabled)return;playDoorSound();openInvitation()}
-function resetSwipe(){swipeStart=null;swipeProgress=0;opener.classList.remove('dragging');opener.style.removeProperty('--swipe-distance')}
-opener.addEventListener('pointerdown',event=>{if(openingStarted||opener.disabled)return;swipeStart=event.clientX;swipeProgress=0;ignoreSwipeClick=false;opener.classList.add('dragging');opener.setPointerCapture?.(event.pointerId)});
-opener.addEventListener('pointermove',event=>{if(swipeStart===null)return;const travel=Math.max(1,opener.getBoundingClientRect().width-68),distance=Math.max(0,Math.min(travel,event.clientX-swipeStart));swipeProgress=distance/travel;ignoreSwipeClick=distance>8;opener.style.setProperty('--swipe-distance',distance+'px');if(event.cancelable)event.preventDefault()});
-opener.addEventListener('pointerup',event=>{if(swipeStart===null)return;opener.releasePointerCapture?.(event.pointerId);const completed=swipeProgress>=.68;resetSwipe();if(completed)activateOpening()});
-opener.addEventListener('pointercancel',resetSwipe);
-opener.addEventListener('click',()=>{if(ignoreSwipeClick){ignoreSwipeClick=false;return}activateOpening()});
+opener.addEventListener('input',()=>{if(Number(opener.value)>=68)activateOpening()});
+opener.addEventListener('change',()=>{if(!openingStarted)opener.value=0});
+opener.addEventListener('click',activateOpening);
+opener.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();activateOpening()}});
 $('#skip').addEventListener('click',()=>{if(!$('#open-envelope').disabled)openInvitation(true)});
 const statusText=status=>({pending:'Votre réponse est en attente.',confirmed:'Votre présence est confirmée. Nous avons hâte de vous retrouver !',declined:'Votre réponse a bien été enregistrée.'}[status]);
 async function initialize(){
