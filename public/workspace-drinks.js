@@ -1,6 +1,6 @@
 (() => {
- const $=s=>document.querySelector(s),panel=$('[data-panel="drinks"]'),status=$('#drinks-staff-status'),stats=$('#drinks-stats'),summary=$('#drinks-summary'),list=$('#drinks-list'),filter=$('#drinks-filter'),search=$('#drinks-search');
- let data=null,loading=false,busy=false;
+ const $=s=>document.querySelector(s),panel=$('[data-panel="drinks"]'),status=$('#drinks-staff-status'),inventoryForm=$('#drinks-inventory-form'),inventoryGrid=$('#drinks-inventory-grid'),inventoryStatus=$('#drinks-inventory-status'),stats=$('#drinks-stats'),summary=$('#drinks-summary'),list=$('#drinks-list'),filter=$('#drinks-filter'),search=$('#drinks-search');
+ let data=null,loading=false,busy=false,inventoryControls=[];
  const request=async(url,method='GET',body)=>{const response=await fetch(url,{method,headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const result=await response.json();if(!response.ok)throw Error(result.error||'Une erreur est survenue.');return result};
  const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node};
  const norm=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr');
@@ -8,8 +8,14 @@
  const seatLabel=person=>person.seat?'Siège '+person.seat:'Siège non attribué';
  const visual=item=>{const art=el('span',undefined,'drink-mini-art');art.setAttribute('data-art',item?.art||'water');if(item?.image){art.className+=' has-brand-image';const image=el('img');image.src=item.image;image.alt='';image.loading='lazy';image.addEventListener('error',()=>{image.hidden=true;art.className='drink-mini-art'});art.append(image)}return art};
  const orderSummary=person=>{const counts=new Map();ordersOf(person).forEach(order=>counts.set(order.drink,(counts.get(order.drink)||0)+1));return [...counts].map(([drink,count])=>(count>1?count+' × ':'')+drink).join(' · ')};
+ function renderInventory(){
+  inventoryGrid.replaceChildren();inventoryControls=[];const groups=new Map();data.menu.forEach(item=>{if(!groups.has(item.category))groups.set(item.category,[]);groups.get(item.category).push(item)});
+  groups.forEach((items,category)=>{const section=el('fieldset',undefined,'drinks-inventory-group');section.append(el('legend',category));items.forEach(item=>{const card=el('label',undefined,'drinks-inventory-item'+(item.available===false?' is-out':'')),toggle=el('input'),copy=el('span',undefined,'drinks-inventory-copy'),quantity=el('input');toggle.type='checkbox';toggle.checked=item.available!==false;toggle.setAttribute('aria-label',item.label+' disponible');quantity.type='number';quantity.min='0';quantity.max='100000';quantity.step='1';quantity.inputMode='numeric';quantity.placeholder='Qté facultative';quantity.value=item.quantity===null||item.quantity===undefined?'':String(item.quantity);quantity.setAttribute('aria-label','Quantité de '+item.label);copy.append(el('strong',item.label),el('small',item.available===false?'Épuisée':item.quantity===null||item.quantity===undefined?'Disponible · sans compteur':item.quantity+' restante'+(item.quantity>1?'s':'')));card.append(toggle,copy,quantity);section.append(card);inventoryControls.push({item,toggle,quantity})});inventoryGrid.append(section)});
+  const available=data.menu.filter(item=>item.available!==false).length;inventoryStatus.textContent=available+' disponible'+(available>1?'s':'')+' · '+(data.menu.length-available)+' épuisée'+(data.menu.length-available>1?'s':'');
+ }
  function render(){
   if(!data)return;const all=data.people,allOrders=all.flatMap(person=>ordersOf(person));
+  renderInventory();
   const missing=all.filter(person=>!ordersOf(person).length),pending=allOrders.filter(order=>!order.servedAt),served=allOrders.filter(order=>order.servedAt);
   stats.replaceChildren();[['Arrivés',all.length,'arrived'],['À demander',missing.length,'missing'],['À servir',pending.length,'pending'],['Servies',served.length,'served']].forEach(([label,count,tone])=>{const box=el('div',undefined,'drinks-stat drinks-stat-'+tone);box.append(el('strong',String(count)),el('span',label));stats.append(box)});
   summary.replaceChildren();const tables=new Map();
@@ -39,7 +45,7 @@
    main.append(orderList);card.append(main);
    const controls=el('div',undefined,'drinks-person-controls'),details=el('details'),title=el('summary',personOrders.length?'Ajouter une commande':'Noter sa boisson');details.append(title);
    const form=el('form',undefined,'drinks-staff-form'),select=el('select'),empty=el('option','Choisir une boisson');select.setAttribute('aria-label','Boisson pour '+person.name);empty.value='';select.append(empty);
-   data.menu.forEach(item=>{const option=el('option',item.label);option.value=item.label;select.append(option)});
+   data.menu.forEach(item=>{const option=el('option',item.label+(item.available===false?' · épuisée':''));option.value=item.label;option.disabled=item.available===false;select.append(option)});
    const customOption=el('option','Autre boisson');customOption.value='__other__';select.append(customOption);
    const input=el('input');input.maxLength=60;input.placeholder='Préciser la boisson';input.setAttribute('aria-label','Autre boisson pour '+person.name);input.hidden=true;
    select.addEventListener('change',()=>{input.hidden=select.value!=='__other__';if(!input.hidden)input.focus()});
@@ -49,6 +55,7 @@
  }
  async function load(quiet=false){if(loading||busy)return;loading=true;if(!quiet)status.textContent='Actualisation…';try{data=await request('/api/staff/drinks');render();status.textContent='Mis à jour à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+'.'}catch(error){status.textContent=error.message||'Impossible de charger les boissons.'}finally{loading=false}}
  async function update(url,method,body){if(busy)return;busy=true;status.textContent='Enregistrement…';try{await request(url,method,body);busy=false;await load()}catch(error){busy=false;status.textContent=error.message||'Impossible d’enregistrer.';if(error.message.includes('Actualisez'))await load()}}
+ inventoryForm.addEventListener('submit',async event=>{event.preventDefault();if(busy)return;const items=[];for(const control of inventoryControls){const raw=String(control.quantity.value).trim(),quantity=raw===''?null:Number(raw);if(quantity!==null&&(!Number.isInteger(quantity)||quantity<0)){inventoryStatus.textContent='Les quantités doivent être des nombres entiers positifs.';return}items.push({drink:control.item.label,available:!!control.toggle.checked,quantity})}busy=true;inventoryStatus.textContent='Enregistrement du stock…';try{const result=await request('/api/staff/drinks/inventory','PUT',{items});data.menu=result.menu;render();inventoryStatus.textContent='Stock enregistré. Les choix invités sont déjà à jour.'}catch(error){inventoryStatus.textContent=error.message||'Impossible d’enregistrer le stock.'}finally{busy=false}});
  $('#drinks-refresh').addEventListener('click',()=>load());filter.addEventListener('change',render);search.addEventListener('input',render);
  document.querySelector('[data-tab="drinks"]').addEventListener('click',()=>load());
  const canRefresh=()=>!panel.hidden&&!panel.querySelector('details[open]');

@@ -18,7 +18,12 @@ test('du scan au service : commandes répétées, délai, eau libre et suivi',as
  assert.equal((await call('/api/staff/checkin','POST',{id},staff)).status,200);
  let response=await call('/api/staff/drinks','GET',null,staff),state=await response.json();
  let people=state.people.filter(p=>p.id===id);assert.equal(people.length,2);assert.ok(people.every(p=>!p.orders.length&&p.table==='Jasmin'));
+ response=await call('/api/staff/drinks/inventory','PUT',{items:[{drink:'Castel',available:true,quantity:1},{drink:'Maltina',available:false,quantity:null}]},staff);assert.equal(response.status,200);let inventory=await response.json();assert.equal(inventory.menu.find(item=>item.label==='Castel').quantity,1);assert.equal(inventory.menu.find(item=>item.label==='Maltina').available,false);
+ response=await call('/api/drinks','PUT',{person:'both',drink:'Castel'},guest);assert.equal(response.status,409);assert.equal((await response.json()).insufficientQuantity,true);
  assert.equal((await call('/api/drinks','PUT',{person:'primary',drink:'Castel'},guest)).status,200);
+ response=await call('/api/drinks','PUT',{person:'partner',drink:'Castel'},guest);assert.equal(response.status,409);assert.equal((await response.json()).unavailable,true);
+ response=await call('/api/drinks','PUT',{person:'partner',drink:'Maltina'},guest);assert.equal(response.status,409);assert.match((await response.json()).error,/second choix/);
+ response=await call('/api/staff/drinks/inventory','PUT',{items:[{drink:'Castel',available:true,quantity:null},{drink:'Maltina',available:true,quantity:null}]},staff);assert.equal(response.status,200);
  assert.equal((await call('/api/drinks','PUT',{person:'partner',drink:'Maltina'},guest)).status,200);
  assert.equal((await call('/api/drinks','PUT',{person:'both',drink:'Eau'},guest)).status,200);
  assert.equal((await call('/api/drinks','PUT',{person:'third',drink:'Castel'},guest)).status,400);
