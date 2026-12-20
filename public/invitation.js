@@ -6,13 +6,14 @@ if(location.hash.startsWith('#invitation=')||(/^\/i\//.test(location.pathname)&&
 const api=async(url,options={})=>{const token=sessionStorage.getItem('wedding-invitation');const response=await fetch(url,{...options,headers:{'Content-Type':'application/json',Authorization:'Bearer '+(token||''),...(options.headers||{})}});const data=await response.json();if(!response.ok)throw Error(data.error||'Une erreur est survenue.');return data};
 let eventData;
 let openingStarted=false;
+let doorSoundPrimed=false;
 function playDoorSound(){
- try{const sound=$('#door-sound');sound.currentTime=0;sound.volume=.55;const playback=sound.play();if(playback&&typeof playback.catch==='function')playback.catch(()=>{})}catch{}
+ try{const sound=$('#door-sound');sound.loop=false;sound.currentTime=0;sound.muted=false;sound.volume=.55;if(sound.paused){const playback=sound.play();if(playback&&typeof playback.catch==='function')playback.catch(()=>{})}}catch{}
 }
 function openInvitation(immediate=false){
  if(openingStarted)return;openingStarted=true;
  const opening=$('#opening');opening.classList.add('opened');$('#open-envelope').disabled=true;$('#skip').disabled=true;
- const finish=()=>{try{const sound=$('#door-sound');sound.pause();sound.currentTime=0}catch{}opening.hidden=true;$('#invitation').inert=false;document.body.classList.remove('opening-active');document.body.classList.add('invitation-revealed')};
+ const finish=()=>{try{const sound=$('#door-sound');sound.loop=false;sound.muted=false;sound.pause();sound.currentTime=0;doorSoundPrimed=false}catch{}opening.hidden=true;$('#invitation').inert=false;document.body.classList.remove('opening-active');document.body.classList.add('invitation-revealed')};
  if(immediate)finish();else setTimeout(finish,2400);
 }
 document.body.classList.add('opening-active');$('#invitation').inert=true;
@@ -20,8 +21,18 @@ const opener=$('#open-envelope');
 let hapticStep=0;
 function vibrate(pattern){try{if(typeof navigator!=='undefined'&&typeof navigator.vibrate==='function')navigator.vibrate(pattern)}catch{}}
 function activateOpening(){if(openingStarted||opener.disabled)return;playDoorSound();openInvitation()}
-opener.addEventListener('input',()=>{const value=Number(opener.value),step=Math.floor(value/10);if(value<96&&step>hapticStep){hapticStep=step;vibrate(8)}if(value>=96){vibrate([20,25,50]);activateOpening()}});
-opener.addEventListener('change',()=>{if(!openingStarted){opener.value=0;hapticStep=0;vibrate(0)}});
+function primeDoorSound(){if(openingStarted||opener.disabled||doorSoundPrimed)return;vibrate(12);try{const sound=$('#door-sound');sound.loop=true;sound.muted=true;sound.volume=0;sound.currentTime=0;const playback=sound.play();doorSoundPrimed=true;if(playback&&typeof playback.catch==='function')playback.catch(()=>{doorSoundPrimed=false})}catch{}}
+function completeSlide(){if(openingStarted||opener.disabled||Number(opener.value)<96)return;vibrate([20,25,50]);activateOpening()}
+function resetSlider(){if(openingStarted)return;if(Number(opener.value)>=96){completeSlide();return}opener.value=0;hapticStep=0;vibrate(0);try{const sound=$('#door-sound');sound.loop=false;sound.muted=false;sound.pause();sound.currentTime=0;doorSoundPrimed=false}catch{}}
+opener.addEventListener('pointerdown',primeDoorSound);
+opener.addEventListener('touchstart',primeDoorSound,{passive:true});
+opener.addEventListener('mousedown',primeDoorSound);
+opener.addEventListener('input',()=>{const value=Number(opener.value),step=Math.floor(value/10);if(value<96&&step>hapticStep){hapticStep=step;vibrate(8)}});
+opener.addEventListener('pointerup',completeSlide);
+opener.addEventListener('touchend',completeSlide);
+opener.addEventListener('mouseup',completeSlide);
+opener.addEventListener('change',resetSlider);
+opener.addEventListener('click',completeSlide);
 opener.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();activateOpening()}});
 $('#skip').addEventListener('click',()=>{if(!$('#open-envelope').disabled)openInvitation(true)});
 const statusText=status=>({pending:'Votre réponse est en attente.',confirmed:'Votre présence est confirmée. Nous avons hâte de vous retrouver !',declined:'Votre réponse a bien été enregistrée.'}[status]);
