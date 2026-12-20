@@ -18,22 +18,29 @@ function openInvitation(immediate=false){
 }
 document.body.classList.add('opening-active');$('#invitation').inert=true;
 const opener=$('#open-envelope');
-let hapticStep=0;
+let slideAudioContext=null,switchDragging=false,lastSlideTone=-1;
 function vibrate(pattern){try{if(typeof navigator!=='undefined'&&typeof navigator.vibrate==='function')navigator.vibrate(pattern)}catch{}}
 function activateOpening(){if(openingStarted||opener.disabled)return;playDoorSound();openInvitation()}
 function primeDoorSound(){if(openingStarted||opener.disabled||doorSoundPrimed)return;vibrate(12);try{const sound=$('#door-sound');sound.loop=true;sound.muted=true;sound.volume=0;sound.currentTime=0;const playback=sound.play();doorSoundPrimed=true;if(playback&&typeof playback.catch==='function')playback.catch(()=>{doorSoundPrimed=false})}catch{}}
-function completeSlide(){if(openingStarted||opener.disabled||Number(opener.value)<96)return;vibrate([20,25,50]);activateOpening()}
-function resetSlider(){if(openingStarted)return;if(Number(opener.value)>=96){completeSlide();return}opener.value=0;hapticStep=0;vibrate(0);try{const sound=$('#door-sound');sound.loop=false;sound.muted=false;sound.pause();sound.currentTime=0;doorSoundPrimed=false}catch{}}
-opener.addEventListener('pointerdown',primeDoorSound);
-opener.addEventListener('touchstart',primeDoorSound,{passive:true});
-opener.addEventListener('mousedown',primeDoorSound);
-opener.addEventListener('input',()=>{const value=Number(opener.value),step=Math.floor(value/10);if(value<96&&step>hapticStep){hapticStep=step;vibrate(8)}});
-opener.addEventListener('pointerup',completeSlide);
-opener.addEventListener('touchend',completeSlide);
-opener.addEventListener('mouseup',completeSlide);
-opener.addEventListener('change',resetSlider);
-opener.addEventListener('click',completeSlide);
-opener.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();activateOpening()}});
+function primeSlideAudio(){try{if(typeof window==='undefined')return;const AudioContext=window.AudioContext||window.webkitAudioContext;if(!AudioContext)return;if(!slideAudioContext)slideAudioContext=new AudioContext();if(slideAudioContext.state==='suspended')slideAudioContext.resume()}catch{}}
+function playSlideTone(event){if(!switchDragging||!slideAudioContext||openingStarted||opener.disabled)return;const point=event.touches&&event.touches[0]?event.touches[0]:event;if(typeof point.clientX!=='number')return;const rect=opener.getBoundingClientRect(),progress=Math.max(0,Math.min(1,(point.clientX-rect.left)/rect.width)),step=Math.min(7,Math.floor(progress*8));if(step===lastSlideTone)return;lastSlideTone=step;try{const now=slideAudioContext.currentTime,oscillator=slideAudioContext.createOscillator(),gain=slideAudioContext.createGain();oscillator.type='sine';oscillator.frequency.setValueAtTime(480+step*65,now);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.028,now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+.1);oscillator.connect(gain);gain.connect(slideAudioContext.destination);oscillator.start(now);oscillator.stop(now+.11)}catch{}}
+function startSwitchInteraction(){if(openingStarted||opener.disabled)return;switchDragging=true;lastSlideTone=-1;primeSlideAudio();primeDoorSound()}
+function stopSwitchInteraction(){switchDragging=false;lastSlideTone=-1}
+function cancelPrimedSound(){if(openingStarted)return;stopSwitchInteraction();vibrate(0);try{const sound=$('#door-sound');sound.loop=false;sound.muted=false;sound.pause();sound.currentTime=0;doorSoundPrimed=false}catch{}}
+function completeSwitch(){if(openingStarted||opener.disabled||!opener.checked)return;stopSwitchInteraction();vibrate([20,25,50]);activateOpening()}
+opener.addEventListener('pointerdown',startSwitchInteraction);
+opener.addEventListener('touchstart',startSwitchInteraction,{passive:true});
+opener.addEventListener('mousedown',startSwitchInteraction);
+opener.addEventListener('pointermove',playSlideTone);
+opener.addEventListener('touchmove',playSlideTone,{passive:true});
+opener.addEventListener('mousemove',playSlideTone);
+opener.addEventListener('pointerup',stopSwitchInteraction);
+opener.addEventListener('touchend',stopSwitchInteraction);
+opener.addEventListener('mouseup',stopSwitchInteraction);
+opener.addEventListener('change',()=>{if(opener.checked)completeSwitch();else cancelPrimedSound()});
+opener.addEventListener('click',()=>{if(opener.checked)completeSwitch();else cancelPrimedSound()});
+opener.addEventListener('pointercancel',cancelPrimedSound);
+opener.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();opener.checked=true;completeSwitch()}});
 $('#skip').addEventListener('click',()=>{if(!$('#open-envelope').disabled)openInvitation(true)});
 const statusText=status=>({pending:'Votre réponse est en attente.',confirmed:'Votre présence est confirmée. Nous avons hâte de vous retrouver !',declined:'Votre réponse a bien été enregistrée.'}[status]);
 async function initialize(){
