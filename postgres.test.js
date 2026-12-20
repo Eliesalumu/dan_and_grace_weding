@@ -14,7 +14,7 @@ test('PostgreSQL conserve les invitations, messages et états entre deux démarr
  async function stop(){await new Promise(resolve=>server.close(resolve));server=null}
  const call=(base,url,options={})=>fetch(base+url,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});
  const json=(method,data,headers={})=>({method,headers,body:JSON.stringify(data)});
- async function login(base){const response=await call(base,'/api/login',json('POST',{role:'admin',password:'admin-demo'}));assert.equal(response.status,200);return {Cookie:response.headers.get('set-cookie').split(';')[0]}}
+ async function login(base){const response=await call(base,'/api/login',json('POST',{role:'admin',password:'admin-demo',remember:true}));assert.equal(response.status,200);assert.match(response.headers.get('set-cookie'),/Max-Age=604800/);return {Cookie:response.headers.get('set-cookie').split(';')[0]}}
  try{
   let base=await start(),admin=await login(base);
   let response=await call(base,'/api/admin/guests',json('POST',{name:'Invité durable',title:'mr',partnerName:'Conjointe durable',partnerTitle:'mme',invitationType:'couple',table:'jASMIN',seat:4},admin));assert.equal(response.status,201);const invite=await response.json(),guest={Authorization:'Bearer '+invite.token};assert.equal(invite.guest.table,'Jasmin');
@@ -29,7 +29,7 @@ test('PostgreSQL conserve les invitations, messages et états entre deux démarr
   assert.equal((await call(base,'/api/staff/seated',json('POST',{id:invite.guest.id},admin))).status,200);
   response=await call(base,'/api/pass',{headers:guest});const image=(await response.json()).image,png=PNG.sync.read(Buffer.from(image.split(',')[1],'base64'));
   const qr=jsQR(new Uint8ClampedArray(png.data),png.width,png.height);assert.ok(qr);
-  await stop();base=await start();admin=await login(base);
+  await stop();base=await start();assert.equal((await call(base,'/api/admin/guestbook-access',{headers:admin})).status,200);
   assert.equal((await (await call(base,'/api/admin/guestbook-access',{headers:admin})).json()).manual,true);
   const me=await (await call(base,'/api/me',{headers:guest})).json();assert.equal(me.guest.name,'Invité durable');assert.ok(me.guest.arrivedAt);assert.ok(me.guest.seatedAt);
   assert.deepEqual((await (await call(base,'/api/drinks',{headers:guest})).json()).people.map(person=>person.drink),['Castel','Maltina']);

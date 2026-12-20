@@ -3,3 +3,4 @@
 .table-hint{display:block;margin-top:7px;color:#766e63;font-size:11px;line-height:1.5;font-weight:400}.form-grid input:disabled,.form-grid select:disabled,.form-grid button:disabled{opacity:.6;cursor:not-allowed}
 
 .form-grid .refresh-places{margin:0 0 12px;padding:4px 0;border:0;background:none;color:#735b3e;text-decoration:underline;font-size:12px}
+.login-card .remember-login{display:flex;align-items:center;gap:10px;margin:13px 0 17px;cursor:pointer}.login-card .remember-login input{width:18px;height:18px;margin:0;padding:0;accent-color:#35483a}.login-card .remember-login span{font-weight:500}

@@ -22,7 +22,7 @@ test('parcours invité, administration et contrôle des conflits',async()=>{
  assert.equal((await (await call('/api/me',{headers:guestHeaders})).json()).guest.rsvp,'confirmed');
  assert.match((await (await call('/api/pass',{headers:guestHeaders})).json()).image,/^data:image\/png;base64,/);
  const login=await call('/api/login',json('POST',{role:'admin',password:'admin-demo'}));
- assert.equal(login.status,200);const cookie=login.headers.get('set-cookie').split(';')[0], auth={Cookie:cookie};
+ assert.equal(login.status,200);assert.match(login.headers.get('set-cookie'),/Max-Age=28800/);const cookie=login.headers.get('set-cookie').split(';')[0], auth={Cookie:cookie};
  const created=await call('/api/admin/guests',json('POST',{name:'Camille Exemple',table:'Jasmin',seat:2},auth));
  assert.equal(created.status,409);
  const success=await call('/api/admin/guests',json('POST',{name:'Camille Exemple',table:'Jasmin',seat:3},auth));
@@ -38,7 +38,8 @@ test('parcours invité, administration et contrôle des conflits',async()=>{
  const oldToken=new URLSearchParams(qrUrl.hash.slice(1)).get('pass');assert.ok(oldToken);
  assert.equal((await call('/qr-decoder.js')).status,200);
  assert.equal((await call('/api/staff/resolve',json('POST',{token:qr.data}))).status,401);
- const staffLogin=await call('/api/login',json('POST',{role:'staff',password:'protocole-demo'}));
+ const staffLogin=await call('/api/login',json('POST',{role:'staff',password:'protocole-demo',remember:true}));
+ assert.match(staffLogin.headers.get('set-cookie'),/Max-Age=604800/);assert.match(staffLogin.headers.get('set-cookie'),/HttpOnly/);assert.match(staffLogin.headers.get('set-cookie'),/SameSite=Strict/);
  const protocolHeaders={Cookie:staffLogin.headers.get('set-cookie').split(';')[0]};
  const resolution=await call('/api/staff/resolve',json('POST',{token:qr.data},protocolHeaders));
  assert.equal(resolution.status,200);

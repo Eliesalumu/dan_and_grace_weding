@@ -14,11 +14,11 @@ test('le choix apparaît après le scan et reste distinct pour les deux invités
  const ids=['arrival-welcome','drink-people','drink-options','drink-loading','drink-status','drink-other-form','drink-other','drink-search','drink-categories','drink-selection','drink-selection-summary','drink-confirmation','drink-confirmation-art','drink-confirmation-copy'];
  const elements=Object.fromEntries(ids.map(id=>['#'+id,element()])),listeners={},calls=[];
  elements['#drink-other-form'].hidden=true;
- const menu=[{label:'Castel',category:'Bières',art:'lager',image:'/drink-brands/castel-card.webp'},{label:'Maltina',category:'Malt et énergie',art:'malt',image:'/drink-brands/maltina-card.webp'}];
- const people=[{person:'primary',name:'Monsieur Jean',drink:null},{person:'partner',name:'Madame Marie',drink:null}];
+ const menu=[{label:'Castel',category:'Bières',art:'lager',image:'/drink-brands/castel-card.webp',isWater:false},{label:'Maltina',category:'Malt et énergie',art:'malt',image:'/drink-brands/maltina-card.webp',isWater:false},{label:'Eau',category:'Eaux et jus',art:'water',isWater:true}];
+ const people=[{person:'primary',name:'Monsieur Jean',drink:null,orders:[],nextOrderAt:null},{person:'partner',name:'Madame Marie',drink:null,orders:[],nextOrderAt:null}];
  const document={querySelector:s=>elements[s],createElement:element,addEventListener(type,fn){listeners[type]=fn}};
- const fetch=async(url,options)=>{calls.push({url,options});if(options.method==='PUT'){const choice=JSON.parse(options.body);people.find(p=>p.person===choice.person).drink=choice.drink}return {ok:true,json:async()=>({menu,people:people.map(p=>({...p}))})}};
- vm.runInNewContext(fs.readFileSync('public/drinks-guest.js','utf8'),{document,fetch,sessionStorage:{getItem:()=> 'token'}});
+ const fetch=async(url,options)=>{calls.push({url,options});if(options.method==='PUT'){const choice=JSON.parse(options.body),person=people.find(p=>p.person===choice.person),order={id:calls.length,drink:choice.drink,servedAt:null,orderedAt:new Date().toISOString()};person.orders.push(order);person.drink=choice.drink;if(choice.drink!=='Eau')person.nextOrderAt=new Date(Date.now()+120000).toISOString()}return {ok:true,json:async()=>({menu,people:people.map(p=>({...p,orders:p.orders.map(order=>({...order}))}))})}};
+ vm.runInNewContext(fs.readFileSync('public/drinks-guest.js','utf8'),{document,fetch,sessionStorage:{getItem:()=> 'token'},Date});
  listeners['wedding:guest']({detail:{arrivedAt:null}});assert.equal(elements['#arrival-welcome'].hidden,true);assert.equal(calls.length,0);
  listeners['wedding:guest']({detail:{arrivedAt:'2026-12-27'}});await flush();
  assert.equal(elements['#arrival-welcome'].hidden,false);assert.equal(elements['#drink-people'].children.length,2);
@@ -29,7 +29,7 @@ test('le choix apparaît après le scan et reste distinct pour les deux invités
  assert.equal(people[0].drink,'Castel');assert.equal(people[1].drink,null);assert.match(elements['#drink-status'].textContent,/Marie/);
  elements['#drink-options'].children.find(option=>option.children[1].children[0].textContent==='Maltina').click();await flush();
  assert.equal(people[1].drink,'Maltina');assert.equal(elements['#drink-confirmation'].hidden,false);assert.match(elements['#drink-confirmation-copy'].textContent,/À votre soif/);assert.match(elements['#drink-confirmation-copy'].textContent,/Maltina/);
- assert.equal(elements['#drink-selection'].open,false);assert.match(elements['#drink-selection-summary'].textContent,/Commandes reçues/);
+ assert.equal(elements['#drink-selection'].open,false);assert.match(elements['#drink-selection-summary'].textContent,/Commander à nouveau/);
  listeners['wedding:guest']({detail:{arrivedAt:'2026-12-27'}});await flush();assert.equal(calls.length,4);
  listeners['wedding:guest']({detail:{arrivedAt:null}});assert.equal(elements['#arrival-welcome'].hidden,true);
 });
@@ -37,10 +37,10 @@ test('le choix apparaît après le scan et reste distinct pour les deux invités
 test('le protocole voit les totaux et les boissons à apporter par table',async()=>{
  const ids=['[data-panel="drinks"]','#drinks-staff-status','#drinks-stats','#drinks-summary','#drinks-list','#drinks-filter','#drinks-search','#drinks-refresh','[data-tab="drinks"]'];
  const elements=Object.fromEntries(ids.map(id=>[id,element()]));elements['#drinks-filter'].value='all';
- const data={menu:[{label:'Castel',art:'lager'},{label:'Maltina',art:'malt'}],people:[{id:'1',person:'primary',name:'Jean',table:'Jasmin',seat:1,drink:'Castel',servedAt:null},{id:'2',person:'primary',name:'Marie',table:'Jasmin',seat:2,drink:'Castel',servedAt:'date'},{id:'3',person:'primary',name:'Paul',table:'Jasmin',seat:3,drink:null,servedAt:null}]};
+ const data={menu:[{label:'Castel',art:'lager'},{label:'Maltina',art:'malt'}],people:[{id:'1',person:'primary',name:'Jean',table:'Jasmin',seat:1,drink:'Maltina',orders:[{id:1,drink:'Castel',servedAt:null},{id:2,drink:'Maltina',servedAt:null}]},{id:'2',person:'primary',name:'Marie',table:'Jasmin',seat:2,drink:'Castel',orders:[{id:3,drink:'Castel',servedAt:'date'}]},{id:'3',person:'primary',name:'Paul',table:'Jasmin',seat:3,drink:null,orders:[]}]};
  const document={querySelector:s=>elements[s],createElement:element,addEventListener(){},visibilityState:'visible'};
  vm.runInNewContext(fs.readFileSync('public/workspace-drinks.js','utf8'),{document,fetch:async()=>({ok:true,json:async()=>data}),setInterval(){},Date});
  elements['[data-tab="drinks"]'].click();await flush();
- const card=elements['#drinks-summary'].children[0],cardText=allText(card);assert.match(cardText,/1 × Castel/);assert.match(cardText,/Jean Castel/);assert.match(cardText,/Marie Castel/);assert.match(cardText,/Paul Choix à demander/);assert.match(cardText,/1 choix à demander/);
+ const card=elements['#drinks-summary'].children[0],cardText=allText(card);assert.match(cardText,/1 × Castel/);assert.match(cardText,/1 × Maltina/);assert.match(cardText,/Jean Castel · Maltina/);assert.match(cardText,/Marie Castel/);assert.match(cardText,/Paul Choix à demander/);assert.match(cardText,/1 choix à demander/);
  assert.equal(elements['#drinks-list'].children.length,3);elements['#drinks-filter'].value='missing';elements['#drinks-filter'].change();assert.equal(elements['#drinks-list'].children.length,1);assert.equal(elements['#drinks-list'].children[0].children[0].children[0].textContent,'Paul');
 });
