@@ -17,10 +17,11 @@ function openInvitation(immediate=false){
 }
 document.body.classList.add('opening-active');$('#invitation').inert=true;
 const opener=$('#open-envelope');
+let hapticStep=0;
+function vibrate(pattern){try{if(typeof navigator!=='undefined'&&typeof navigator.vibrate==='function')navigator.vibrate(pattern)}catch{}}
 function activateOpening(){if(openingStarted||opener.disabled)return;playDoorSound();openInvitation()}
-opener.addEventListener('input',()=>{if(Number(opener.value)>=68)activateOpening()});
-opener.addEventListener('change',()=>{if(!openingStarted)opener.value=0});
-opener.addEventListener('click',activateOpening);
+opener.addEventListener('input',()=>{const value=Number(opener.value),step=Math.floor(value/10);if(value<96&&step>hapticStep){hapticStep=step;vibrate(8)}if(value>=96){vibrate([20,25,50]);activateOpening()}});
+opener.addEventListener('change',()=>{if(!openingStarted){opener.value=0;hapticStep=0;vibrate(0)}});
 opener.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();activateOpening()}});
 $('#skip').addEventListener('click',()=>{if(!$('#open-envelope').disabled)openInvitation(true)});
 const statusText=status=>({pending:'Votre réponse est en attente.',confirmed:'Votre présence est confirmée. Nous avons hâte de vous retrouver !',declined:'Votre réponse a bien été enregistrée.'}[status]);

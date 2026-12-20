@@ -28,7 +28,7 @@ test('le lien personnel ouvre directement la carte et enregistre la réponse',as
  assert.equal(elements.get('#open-envelope').disabled,false);
  assert.equal(elements.get('#invitation').hidden,false);
  assert.equal(elements.get('#guest-plan').children.length,1);
- elements.get('#open-envelope').click();
+ elements.get('#open-envelope').value='100';elements.get('#open-envelope').input();
  assert.equal(elements.get('#opening').hidden,true);
  await yes.click();
  assert.match(elements.get('#rsvp-status').textContent,/confirmée/);
