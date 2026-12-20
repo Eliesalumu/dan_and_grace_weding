@@ -4,6 +4,7 @@
  const request=async(url,method='GET',body)=>{const response=await fetch(url,{method,headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const result=await response.json();if(!response.ok)throw Error(result.error||'Une erreur est survenue.');return result};
  const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node};
  const norm=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr');
+ const visual=item=>{const art=el('span',undefined,'drink-mini-art');art.setAttribute('data-art',item?.art||'water');if(item?.image){art.className+=' has-brand-image';const image=el('img');image.src=item.image;image.alt='';image.loading='lazy';image.addEventListener('error',()=>{image.hidden=true;art.className='drink-mini-art'});art.append(image)}return art};
  function render(){
   if(!data)return;const all=data.people;
   const missing=all.filter(p=>!p.drink),pending=all.filter(p=>p.drink&&!p.servedAt),served=all.filter(p=>p.servedAt);
@@ -18,7 +19,7 @@
    const items=[...quantities.values()].sort((a,b)=>a.name.localeCompare(b.name,'fr'));
    const toServe=items.filter(item=>item.pending),badge=el('span',toServe.reduce((sum,item)=>sum+item.pending,0)+' à apporter','drinks-table-badge');header.append(badge);
    const orders=el('div',undefined,'drinks-table-orders');
-   if(toServe.length)toServe.forEach(item=>{const order=el('div',undefined,'drinks-order'),art=el('span',undefined,'drink-mini-art');art.setAttribute('data-art',data.menu.find(menu=>norm(menu.label)===norm(item.name))?.art||'water');order.append(art,el('strong',String(item.pending)+' ×'),el('span',item.name));orders.append(order)});else orders.append(el('p','Service à jour','drinks-table-clear'));
+   if(toServe.length)toServe.forEach(item=>{const order=el('div',undefined,'drinks-order'),art=visual(data.menu.find(menu=>norm(menu.label)===norm(item.name)));order.append(art,el('strong',String(item.pending)+' ×'),el('span',item.name));orders.append(order)});else orders.append(el('p','Service à jour','drinks-table-clear'));
    card.append(orders);
    const guests=el('div',undefined,'drinks-table-guests');people.sort((a,b)=>a.name.localeCompare(b.name,'fr')).forEach(person=>{const row=el('div',undefined,'drinks-table-guest'),identity=el('span',person.name),choice=el('strong',person.drink||'Choix à demander');if(person.servedAt)row.className+=' is-served';else if(!person.drink)row.className+=' is-missing';row.append(identity,choice);guests.append(row)});card.append(guests);
    card.append(el('small',(waiting?waiting+' choix à demander':'Tous les choix sont connus')+' · '+people.filter(p=>p.servedAt).length+' servi(s)'));summary.append(card);
@@ -32,7 +33,7 @@
   visible.sort((a,b)=>Number(!!a.drink)-Number(!!b.drink)||Number(!!a.servedAt)-Number(!!b.servedAt)||a.name.localeCompare(b.name,'fr')).forEach(person=>{
    const card=el('article',undefined,'drinks-person-card'),main=el('div',undefined,'drinks-person-main');
    main.append(el('h4',person.name),el('p',(person.table?'Table '+person.table:'Sans table attribuée')+(person.seat?' · siège '+person.seat:'')));
-   const drinkLine=el('div',undefined,'drinks-person-drink'),art=el('span',undefined,'drink-mini-art');art.setAttribute('data-art',data.menu.find(item=>norm(item.label)===norm(person.drink))?.art||'water');const state=el('strong',person.drink?(person.drink+' · '+(person.servedAt?'Servi':'À servir')):'Choix à demander',person.drink?(person.servedAt?'drink-state-served':'drink-state-pending'):'drink-state-missing');drinkLine.append(art,state);main.append(drinkLine);card.append(main);
+   const drinkLine=el('div',undefined,'drinks-person-drink'),art=visual(data.menu.find(item=>norm(item.label)===norm(person.drink)));const state=el('strong',person.drink?(person.drink+' · '+(person.servedAt?'Servi':'À servir')):'Choix à demander',person.drink?(person.servedAt?'drink-state-served':'drink-state-pending'):'drink-state-missing');drinkLine.append(art,state);main.append(drinkLine);card.append(main);
    const controls=el('div',undefined,'drinks-person-controls');
    if(person.drink){const toggle=el('button',person.servedAt?'Annuler servi':'Marquer servi','button button-outline');toggle.type='button';toggle.addEventListener('click',()=>update('/api/staff/drinks/served','POST',{id:person.id,person:person.person,drink:person.drink,served:!person.servedAt}));controls.append(toggle)}
    const details=el('details'),title=el('summary',person.drink?'Modifier le choix':'Noter sa boisson');details.append(title);

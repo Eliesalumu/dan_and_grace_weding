@@ -5,11 +5,16 @@ function element(){return {children:[],attrs:{},hidden:false,value:'',textConten
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 const allText=node=>[node.textContent,...node.children.flatMap(child=>allText(child))].join(' ');
 
+test('le message de soif apparaît seulement dans la confirmation',()=>{
+ const html=fs.readFileSync('public/invitation.html','utf8');
+ assert.doesNotMatch(html,/À VOTRE SOIF/);assert.match(html,/VOTRE BOISSON/);assert.match(html,/id="drink-confirmation"/);assert.match(html,/À votre soif !/);
+});
+
 test('le choix apparaît après le scan et reste distinct pour les deux invités',async()=>{
- const ids=['arrival-welcome','drink-people','drink-options','drink-loading','drink-status','drink-other-form','drink-other','drink-search','drink-categories','drink-selection','drink-selection-summary'];
+ const ids=['arrival-welcome','drink-people','drink-options','drink-loading','drink-status','drink-other-form','drink-other','drink-search','drink-categories','drink-selection','drink-selection-summary','drink-confirmation','drink-confirmation-art','drink-confirmation-copy'];
  const elements=Object.fromEntries(ids.map(id=>['#'+id,element()])),listeners={},calls=[];
  elements['#drink-other-form'].hidden=true;
- const menu=[{label:'Castel',category:'Bières',art:'lager'},{label:'Maltina',category:'Malt et énergie',art:'malt'}];
+ const menu=[{label:'Castel',category:'Bières',art:'lager',image:'/drink-brands/castel-card.webp'},{label:'Maltina',category:'Malt et énergie',art:'malt',image:'/drink-brands/maltina-card.webp'}];
  const people=[{person:'primary',name:'Monsieur Jean',drink:null},{person:'partner',name:'Madame Marie',drink:null}];
  const document={querySelector:s=>elements[s],createElement:element,addEventListener(type,fn){listeners[type]=fn}};
  const fetch=async(url,options)=>{calls.push({url,options});if(options.method==='PUT'){const choice=JSON.parse(options.body);people.find(p=>p.person===choice.person).drink=choice.drink}return {ok:true,json:async()=>({menu,people:people.map(p=>({...p}))})}};
@@ -19,10 +24,11 @@ test('le choix apparaît après le scan et reste distinct pour les deux invités
  assert.equal(elements['#arrival-welcome'].hidden,false);assert.equal(elements['#drink-people'].children.length,2);
  assert.equal(elements['#drink-selection'].open,true);
  assert.equal(elements['#drink-options'].children[0].children[0].attrs['data-art'],'lager');
+ assert.equal(elements['#drink-options'].children[0].children[0].children[0].src,'/drink-brands/castel-card.webp');
  elements['#drink-options'].children[0].click();await flush();
  assert.equal(people[0].drink,'Castel');assert.equal(people[1].drink,null);assert.match(elements['#drink-status'].textContent,/Marie/);
  elements['#drink-options'].children.find(option=>option.children[1].children[0].textContent==='Maltina').click();await flush();
- assert.equal(people[1].drink,'Maltina');assert.match(elements['#drink-status'].textContent,/reçu votre commande/);
+ assert.equal(people[1].drink,'Maltina');assert.equal(elements['#drink-confirmation'].hidden,false);assert.match(elements['#drink-confirmation-copy'].textContent,/À votre soif/);assert.match(elements['#drink-confirmation-copy'].textContent,/Maltina/);
  assert.equal(elements['#drink-selection'].open,false);assert.match(elements['#drink-selection-summary'].textContent,/Commandes reçues/);
  listeners['wedding:guest']({detail:{arrivedAt:'2026-12-27'}});await flush();assert.equal(calls.length,4);
  listeners['wedding:guest']({detail:{arrivedAt:null}});assert.equal(elements['#arrival-welcome'].hidden,true);
