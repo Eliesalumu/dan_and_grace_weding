@@ -5,6 +5,7 @@
  const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node};
  const norm=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr');
  const ordersOf=person=>person.orders||[];
+ const seatLabel=person=>person.seat?'Siège '+person.seat:'Siège non attribué';
  const visual=item=>{const art=el('span',undefined,'drink-mini-art');art.setAttribute('data-art',item?.art||'water');if(item?.image){art.className+=' has-brand-image';const image=el('img');image.src=item.image;image.alt='';image.loading='lazy';image.addEventListener('error',()=>{image.hidden=true;art.className='drink-mini-art'});art.append(image)}return art};
  const orderSummary=person=>{const counts=new Map();ordersOf(person).forEach(order=>counts.set(order.drink,(counts.get(order.drink)||0)+1));return [...counts].map(([drink,count])=>(count>1?count+' × ':'')+drink).join(' · ')};
  function render(){
@@ -22,15 +23,16 @@
    const orders=el('div',undefined,'drinks-table-orders');
    if(toServe.length)toServe.forEach(item=>{const order=el('div',undefined,'drinks-order'),art=visual(data.menu.find(menu=>norm(menu.label)===norm(item.name)));order.append(art,el('strong',String(item.pending)+' ×'),el('span',item.name));orders.append(order)});else orders.append(el('p','Service à jour','drinks-table-clear'));
    card.append(orders);
-   const guests=el('div',undefined,'drinks-table-guests');people.sort((a,b)=>a.name.localeCompare(b.name,'fr')).forEach(person=>{const personOrders=ordersOf(person),row=el('div',undefined,'drinks-table-guest'),identity=el('span',person.name),choice=el('strong',personOrders.length?orderSummary(person):'Choix à demander');if(personOrders.length&&personOrders.every(order=>order.servedAt))row.className+=' is-served';else if(!personOrders.length)row.className+=' is-missing';row.append(identity,choice);guests.append(row)});card.append(guests);
+   const guests=el('div',undefined,'drinks-table-guests');people.sort((a,b)=>(Number(a.seat)||999)-(Number(b.seat)||999)||a.name.localeCompare(b.name,'fr')).forEach(person=>{const personOrders=ordersOf(person),row=el('div',undefined,'drinks-table-guest'),identity=el('span',undefined,'drinks-table-identity'),seat=el('b',seatLabel(person),'drinks-seat-badge'),choice=el('strong',personOrders.length?orderSummary(person):'Choix à demander');identity.append(seat,el('span',person.name));if(personOrders.length&&personOrders.every(order=>order.servedAt))row.className+=' is-served';else if(!personOrders.length)row.className+=' is-missing';row.append(identity,choice);guests.append(row)});card.append(guests);
    const servedCount=people.flatMap(person=>ordersOf(person)).filter(order=>order.servedAt).length;card.append(el('small',(waiting?waiting+' choix à demander':'Tous les invités ont commandé')+' · '+servedCount+' boisson(s) servie(s)'));summary.append(card);
   });
   list.replaceChildren();const query=norm(search.value.trim());
-  const visible=all.filter(person=>{const personOrders=ordersOf(person),matches=!query||norm(person.name+' '+(person.table||'')).includes(query);return matches&&(filter.value==='all'||(filter.value==='missing'&&!personOrders.length)||(filter.value==='pending'&&personOrders.some(order=>!order.servedAt))||(filter.value==='served'&&personOrders.length&&personOrders.every(order=>order.servedAt)))});
+  const visible=all.filter(person=>{const personOrders=ordersOf(person),matches=!query||norm(person.name+' '+(person.table||'')+' '+seatLabel(person)).includes(query);return matches&&(filter.value==='all'||(filter.value==='missing'&&!personOrders.length)||(filter.value==='pending'&&personOrders.some(order=>!order.servedAt))||(filter.value==='served'&&personOrders.length&&personOrders.every(order=>order.servedAt)))});
   if(!visible.length)list.append(el('p','Aucune personne dans cette liste.','drinks-empty'));
   visible.sort((a,b)=>Number(!!ordersOf(a).length)-Number(!!ordersOf(b).length)||a.name.localeCompare(b.name,'fr')).forEach(person=>{
    const personOrders=ordersOf(person),card=el('article',undefined,'drinks-person-card'),main=el('div',undefined,'drinks-person-main');
-   main.append(el('h4',person.name),el('p',(person.table?'Table '+person.table:'Sans table attribuée')+(person.seat?' · siège '+person.seat:'')));
+   const placement=el('div',undefined,'drinks-person-placement');placement.append(el('span',person.table?'Table '+person.table:'Table non attribuée'),el('strong',seatLabel(person)));
+   main.append(el('h4',person.name),placement);
    const orderList=el('div',undefined,'drinks-person-orders');
    if(!personOrders.length)orderList.append(el('strong','Choix à demander','drink-state-missing'));
    personOrders.forEach((order,index)=>{const row=el('div',undefined,'drinks-person-order'),art=visual(data.menu.find(item=>norm(item.label)===norm(order.drink))),state=el('strong',(index+1)+'. '+order.drink+' · '+(order.servedAt?'Servie':'À servir'),order.servedAt?'drink-state-served':'drink-state-pending'),toggle=el('button',order.servedAt?'Annuler servi':'Marquer servi','button button-outline');toggle.type='button';toggle.addEventListener('click',()=>update('/api/staff/drinks/served','POST',{id:person.id,person:person.person,orderId:order.id,served:!order.servedAt}));row.append(art,state,toggle);orderList.append(row)});

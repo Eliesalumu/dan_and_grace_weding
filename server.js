@@ -86,7 +86,7 @@ const drinkMenu=[
 ].map(([label,category])=>({label,category,image:drinkImages[label]||null,fallback:category==='Bières'||category==='Vins'?'drink-beer.svg':category==='Malt et énergie'?'drink-malt.svg':category==='Sodas'?'drink-soda.svg':'drink-water.svg',art:drinkArt(label,category),isWater:/^(eau|eau vive|cristal)$/i.test(label)}));
 const drinkPersonExists=(g,person)=>person==='primary'||(person==='partner'&&!!g.partner_name);
 const isWaterDrink=value=>/^(eau(?:\s+.+)?|cristal)$/i.test(String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim());
-const drinkCooldownMs=120000;
+const drinkCooldownMs=25*60*1000;
 function drinkPeople(g,orders){return [{person:'primary',name:withTitle(g.title,g.name)},...(g.partner_name?[{person:'partner',name:withTitle(g.partner_title,g.partner_name)}]:[])].map(p=>{
  const personOrders=orders.filter(order=>order.person===p.person).sort((a,b)=>String(a.ordered_at).localeCompare(String(b.ordered_at))).map(order=>({id:order.id,drink:order.drink,servedAt:order.served_at||null,orderedAt:order.ordered_at}));
  const latest=personOrders.at(-1),latestLimited=[...personOrders].reverse().find(order=>!isWaterDrink(order.drink));
