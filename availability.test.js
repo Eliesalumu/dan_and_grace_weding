@@ -25,4 +25,7 @@ test('les places disponibles refl\u00e8tent les attributions, suppressions et co
  assert.equal((await call('/api/admin/tables',json('POST',{name:'Concurrent',capacity:1},admin))).status,201);
  const attempts=await Promise.all(['Chantal','Denis'].map(name=>call('/api/admin/guests',json('POST',{name,table:'Concurrent',seat:1},admin))));
  assert.deepEqual(attempts.map(r=>r.status).sort(),[201,409]);tables=await list();assert.deepEqual(tables.find(t=>t.name==='Concurrent').availableSeats,[]);
+ assert.equal((await call('/api/admin/tables',json('POST',{name:'Duo',capacity:3},admin))).status,201);
+ response=await call('/api/admin/guests',json('POST',{name:'Jean',title:'mr',invitationType:'couple',partnerName:'Jeanne',partnerTitle:'mme',table:'Duo',seat:1},admin));assert.equal(response.status,201);assert.equal((await response.json()).guest.partnerSeat,2);
+ tables=await list();assert.deepEqual(tables.find(t=>t.name==='Duo').availableSeats,[3]);assert.equal((await call('/api/admin/guests',json('POST',{name:'Intrus',table:'Duo',seat:2},admin))).status,409);
 });

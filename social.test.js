@@ -26,6 +26,6 @@ test('aperçu social public et neutre, sans données de l’invité',async()=>{
  const meta=await sharp(Buffer.from(await image.arrayBuffer())).metadata();
  assert.equal(meta.width,1200);assert.equal(meta.height,630);
  const workspace=await (await fetch(base+'/workspace.html')).text();
- assert.match(workspace,/PARTAGE WHATSAPP/);
+ assert.match(workspace,/Envoyer l’invitation sur WhatsApp/);
  assert.match(workspace,/src="social-cover\.jpg"/);
 });

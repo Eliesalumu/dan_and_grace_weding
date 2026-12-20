@@ -44,13 +44,13 @@ function renderGuests(){
  const q=norm($('#search').value.trim());const tbody=$('#guest-rows');tbody.replaceChildren();
  const filtered=guests.filter(g=>norm(guestName(g)).includes(q));
  filtered.forEach(g=>{
-  const tr=document.createElement('tr');tr.append(node('td',guestName(g)+(g.partnerName?' · 2 personnes':'')),node('td',g.revoked?'Révoqué':({pending:'En attente',confirmed:'Confirmé',declined:'Décliné'}[g.rsvp])),node('td',g.table?g.table+' · siège '+g.seat+(g.partnerName?' (1re personne)':'')+(g.seatedAt?' · Installé(e)':''):'Sans place attribuée'),node('td',g.arrivedAt?new Date(g.arrivedAt).toLocaleString('fr-FR'):'Pas encore arrivé'));
+  const seats=g.partnerName?g.seat+' & '+(g.partnerSeat||'—'):g.seat;const tr=document.createElement('tr');tr.append(node('td',guestName(g)+(g.partnerName?' · 2 personnes':'')),node('td',g.revoked?'Révoqué':({pending:'En attente',confirmed:'Confirmé',declined:'Décliné'}[g.rsvp])),node('td',g.table?g.table+' · siège'+(g.partnerName?'s ':' ')+seats+(g.seatedAt?' · Installé(e)':''):'Sans place attribuée'),node('td',g.arrivedAt?new Date(g.arrivedAt).toLocaleString('fr-FR'):'Pas encore arrivé'));
   const td=document.createElement('td');
   if(!g.revoked&&!g.arrivedAt)td.append(action('Confirmer l’arrivée',()=>checkin(g)));
   if(!g.revoked&&g.arrivedAt)td.append(action('Voir l’accueil',()=>showArrivalResult(g,true)));
   if(role==='admin'){
    if(!g.revoked){td.append(action('Copier le lien',()=>copyInvitation(g)));td.append(action('WhatsApp',()=>shareInvitation(g)))}
-   td.append(action('Modifier',async()=>{const name=prompt('Nom de la première personne',g.name);if(name===null)return;const title=prompt('Civilité : mr pour Monsieur, mme pour Madame (vide si non précisée)',g.title||'');if(title===null)return;const partnerName=prompt('Nom de la deuxième personne (vide pour une invitation individuelle)',g.partnerName||'');if(partnerName===null)return;const partnerTitle=partnerName.trim()?prompt('Civilité de la deuxième personne : mr ou mme',g.partnerTitle||''):'';if(partnerTitle===null)return;const table=prompt('Nom de la table (vide pour retirer l’attribution)',g.table||'');if(table===null)return;const seat=table?prompt('Siège de la première personne',g.seat||''):'';if(seat===null)return;try{await api('/api/admin/guest',{method:'PUT',body:JSON.stringify({id:g.id,name,title:title.trim().toLowerCase(),partnerName,partnerTitle:partnerTitle.trim().toLowerCase(),table,seat})});showMessage('Invitation modifiée.');await refresh()}catch(e){showMessage(e.message)}}));
+   td.append(action('Modifier',async()=>{const name=prompt('Nom de la première personne',g.name);if(name===null)return;const title=prompt('Civilité : mr pour Monsieur, mme pour Madame (vide si non précisée)',g.title||'');if(title===null)return;const partnerName=prompt('Nom de la deuxième personne (vide pour une invitation individuelle)',g.partnerName||'');if(partnerName===null)return;const partnerTitle=partnerName.trim()?prompt('Civilité de la deuxième personne : mr ou mme',g.partnerTitle||''):'';if(partnerTitle===null)return;const table=prompt('Nom de la table (vide pour retirer l’attribution)',g.table||'');if(table===null)return;const seat=table?prompt('Siège de la première personne',g.seat||''):'';if(seat===null)return;const partnerSeat=table&&partnerName.trim()?prompt('Siège de la deuxième personne',g.partnerSeat||Number(seat)+1):'';if(partnerSeat===null)return;try{await api('/api/admin/guest',{method:'PUT',body:JSON.stringify({id:g.id,name,title:title.trim().toLowerCase(),partnerName,partnerTitle:partnerTitle.trim().toLowerCase(),table,seat,partnerSeat})});showMessage('Invitation modifiée.');await refresh()}catch(e){showMessage(e.message)}}));
    td.append(action('Supprimer',async()=>{if(!confirm('Supprimer '+g.name+' ? Son invitation, son pass et son mot dans le livre d’or seront supprimés.'))return;try{await api('/api/admin/guest',{method:'DELETE',body:JSON.stringify({id:g.id})});showMessage('Invité supprimé.');await refresh()}catch(e){showMessage(e.message)}}));
    if(g.arrivedAt)td.append(action('Annuler arrivée',async()=>{const reason=prompt('Motif obligatoire pour annuler cette arrivée :');if(!reason)return;try{await api('/api/admin/undo-checkin',{method:'POST',body:JSON.stringify({id:g.id,reason})});showMessage('Arrivée annulée et enregistrée dans le journal.');await refresh()}catch(e){showMessage(e.message)}}));
    if(!g.revoked)td.append(action('Révoquer',async()=>{if(!confirm('Révoquer cette invitation et son pass ?'))return;await api('/api/admin/revoke',{method:'POST',body:JSON.stringify({id:g.id})});showMessage('Invitation révoquée.');await refresh()}));
@@ -63,10 +63,10 @@ function showArrivalResult(g,alreadyArrived=false){
  arrivalGuest=g;$('#arrival-result').hidden=false;$('#arrival-result').classList.remove('arrival-error');
  $('#arrival-title').textContent=alreadyArrived?'Arrivée déjà enregistrée':'Bienvenue, arrivée enregistrée';
  $('#arrival-name').textContent=guestName(g)+(g.partnerName?' · 2 personnes':'');
- $('#arrival-table').textContent=g.table||'À attribuer';$('#arrival-seat').textContent=g.table&&g.seat?String(g.seat):'—';
- $('#arrival-status').textContent=g.seatedAt?(g.partnerName?'Couple indiqué comme installé':'Invité installé à sa place'):g.table&&g.seat?(g.partnerName?'Siège de la première personne ; prévoir une place pour la deuxième.':'À accompagner à sa place'):'Aucune place attribuée : contactez l’organisation.';
+ $('#arrival-table').textContent=g.table||'À attribuer';$('#arrival-seat').textContent=g.table&&g.seat?(g.partnerName?g.seat+' & '+(g.partnerSeat||'—'):String(g.seat)):'—';
+ $('#arrival-status').textContent=g.seatedAt?(g.partnerName?'Couple indiqué comme installé':'Invité installé à sa place'):g.table&&g.seat?(g.partnerName&&g.partnerSeat?g.name+' : siège '+g.seat+' · '+g.partnerName+' : siège '+g.partnerSeat:g.partnerName?'Le siège de la deuxième personne reste à attribuer.':'À accompagner à sa place'):'Aucune place attribuée : contactez l’organisation.';
  $('#arrival-rsvp').textContent=({confirmed:'Présence confirmée',pending:'Réponse en attente',declined:'Avait indiqué ne pas venir'}[g.rsvp]||'');
- const button=$('#arrival-seated');button.hidden=!!g.seatedAt||!g.table||!g.seat;button.disabled=false;
+ const button=$('#arrival-seated');button.hidden=!!g.seatedAt||!g.table||!g.seat||(g.partnerName&&!g.partnerSeat);button.disabled=false;
  $('#arrival-result').scrollIntoView?.({behavior:'smooth',block:'nearest'});
 }
 function showArrivalError(message){arrivalGuest=null;$('#arrival-result').hidden=false;$('#arrival-result').classList.add('arrival-error');$('#arrival-title').textContent='Pass non validé';$('#arrival-name').textContent='';$('#arrival-table').textContent='—';$('#arrival-seat').textContent='—';$('#arrival-status').textContent=message;$('#arrival-rsvp').textContent='';$('#arrival-seated').hidden=true}
@@ -81,7 +81,8 @@ $('#arrival-seated').addEventListener('click',async()=>{
  catch(error){if(error.data?.guest?.seatedAt){showArrivalResult(error.data.guest,true);$('#arrival-title').textContent='Invité déjà installé'}else{button.disabled=false;$('#arrival-status').textContent=error.message||'Impossible d’enregistrer l’installation.'}}
 });
 $('#arrival-next').addEventListener('click',()=>{$('#arrival-result').hidden=true;arrivalGuest=null;$('#scan-open').click()});
-function togglePartnerFields(){const couple=$('#invitation-type').value==='couple';$('#partner-fields').hidden=!couple;$('#couple-seat-help').hidden=!couple;$('#partner-name').required=couple;$('#partner-title').required=couple}
+let createTables=[],createTablesReady=false;
+function togglePartnerFields(){const couple=$('#invitation-type').value==='couple';$('#partner-fields').hidden=!couple;$('#partner-seat-field').hidden=!couple;$('#couple-seat-help').hidden=!couple;$('#partner-name').required=couple;$('#partner-title').required=couple;if(!couple)$('#create-partner-seat').value='';if(createTablesReady)populateCreateTables()}
 $('#invitation-type').addEventListener('change',togglePartnerFields);togglePartnerFields();
 function invalidCreate(message,selector){$('#create-message').textContent=message;$(selector)?.focus?.();return false}
 function validateCreate(data){
@@ -96,13 +97,14 @@ function validateCreate(data){
   const table=createTables.find(t=>'table:'+t.name===data.table);
   if(!table)return invalidCreate('Cette table n’est plus disponible. Choisissez une autre table.','#create-table');
   if(!table.availableSeats.includes(Number(data.seat)))return invalidCreate('Choisissez un siège disponible dans la liste.','#create-seat');
+   if(data.invitationType==='couple'&&(!table.availableSeats.includes(Number(data.partnerSeat))||Number(data.partnerSeat)===Number(data.seat)))return invalidCreate('Choisissez un siège différent et disponible pour la deuxième personne.','#create-partner-seat');
  }
  return true;
 }
 $('#create-form').addEventListener('submit',async e=>{
  e.preventDefault();const form=e.currentTarget,data=formData(form);if(!validateCreate(data))return;
- if(data.invitationType!=='couple'){data.partnerName='';data.partnerTitle=''}
- if(data.table==='__none__'){data.table='';data.seat=''}else data.table=data.table.slice(6);
+ if(data.invitationType!=='couple'){data.partnerName='';data.partnerTitle='';data.partnerSeat=''}
+ if(data.table==='__none__'){data.table='';data.seat='';data.partnerSeat=''}else data.table=data.table.slice(6);
  $('#create-submit').disabled=true;$('#create-message').textContent='';
  try{
   const result=await api('/api/admin/guests',{method:'POST',body:JSON.stringify(data)});
@@ -111,38 +113,46 @@ $('#create-form').addEventListener('submit',async e=>{
   form.reset();togglePartnerFields();await loadTableOptions();
   try{await refresh()}catch{$('#create-message').textContent='Invitation créée. Actualisez la liste des invités pour la mettre à jour.'}
  }catch(error){
-  if(error.status===409&&data.table){await loadTableOptions();$('#create-message').textContent='Ce siège vient d’être attribué. Choisissez une place disponible.'}
+  if(error.status===409&&data.table){await loadTableOptions();$('#create-message').textContent='L’un de ces sièges vient d’être attribué. Choisissez des places disponibles.'}
   else $('#create-message').textContent=error.message;
  }finally{if(createTablesReady)$('#create-submit').disabled=false}
 });
 $('#copy-link').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#created-link').value);$('#create-message').textContent='Lien copié.'}catch{$('#created-link').select();$('#create-message').textContent='Sélectionnez et copiez le lien ci-dessous.'}});
 async function loadSettings(){const event=await api('/api/event'),f=$('#settings-form');const d=new Date(event.date);const parts=new Intl.DateTimeFormat('sv-SE',{timeZone:'Africa/Kinshasa',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d).replace(' ','T');f.elements.date.value=parts;for(const key of ['venue','address','city','reference','mapUrl','addressNote','dress','message'])f.elements[key].value=event[key]||''}
 $('#settings-form').addEventListener('submit',async e=>{e.preventDefault();const data=formData(e.currentTarget);data.date=new Date(data.date+':00+01:00').toISOString();try{await api('/api/admin/event',{method:'PUT',body:JSON.stringify(data)});$('#settings-message').textContent='Les informations ont été enregistrées.'}catch(error){$('#settings-message').textContent=error.message}});
-let tables=[],selectedTable=null,createTables=[],createTablesReady=false;
+let tables=[],selectedTable=null;
+const neededSeats=()=>$('#invitation-type').value==='couple'?2:1;
+function syncPartnerSeat(preferNext=false){
+ const partner=$('#create-partner-seat'),table=createTables.find(item=>'table:'+item.name===$('#create-table').value),first=Number($('#create-seat').value),previous=partner.value,placeholder=node('option',first?'Choisir le deuxième siège':'Choisissez le premier siège');placeholder.value='';partner.replaceChildren(placeholder);
+ if(!table||neededSeats()===1||!first){partner.value='';partner.disabled=true;partner.required=false;return}
+ const available=table.availableSeats.filter(number=>number!==first);available.forEach(number=>{const option=node('option','Siège '+number);option.value=String(number);partner.append(option)});
+ const preferred=available.includes(first+1)?first+1:available[0],selected=!preferNext&&available.includes(Number(previous))?Number(previous):preferred;partner.value=selected?String(selected):'';partner.disabled=false;partner.required=true;
+}
 function syncCreateSeat(){
  const selected=$('#create-table').value,seat=$('#create-seat'),previous=seat.value,table=createTables.find(t=>'table:'+t.name===selected);
  const placeholder=node('option',table?'Choisir un siège':'Choisissez d’abord une table');placeholder.value='';seat.replaceChildren(placeholder);
  if(table){
   table.availableSeats.forEach(number=>{const option=node('option','Siège '+number);option.value=String(number);seat.append(option)});
-  seat.value=table.availableSeats.includes(Number(previous))?previous:'';seat.disabled=false;seat.required=true;
+  seat.value=table.availableSeats.includes(Number(previous))?previous:'';seat.disabled=false;seat.required=true;syncPartnerSeat(false);
   $('#create-table-hint').textContent=table.availableSeats.length+' place'+(table.availableSeats.length>1?'s':'')+' disponible'+(table.availableSeats.length>1?'s':'')+' à cette table.';
  }else{
-  seat.value='';seat.disabled=true;seat.required=false;
+  seat.value='';seat.disabled=true;seat.required=false;syncPartnerSeat(false);
   $('#create-table-hint').textContent=createTables.some(t=>t.availableSeats.length)?'Choisissez une table avec des places libres ou « Sans table ».':'Aucune table disponible. Vous pouvez choisir « Sans table » et placer l’invité plus tard.';
  }
 }
 function populateCreateTables(){
  const select=$('#create-table'),current=select.value,placeholder=node('option','Choisir une table'),none=node('option','Sans table pour le moment');placeholder.value='';none.value='__none__';
- select.replaceChildren(placeholder,none);createTables.filter(t=>t.availableSeats.length).forEach(t=>{const option=node('option',t.name+' · '+t.availableSeats.length+' libre'+(t.availableSeats.length>1?'s':''));option.value='table:'+t.name;select.append(option)});
- select.value=current==='__none__'||createTables.some(t=>'table:'+t.name===current&&t.availableSeats.length)?current:'';
+ const minimum=neededSeats();select.replaceChildren(placeholder,none);createTables.filter(t=>t.availableSeats.length>=minimum).forEach(t=>{const option=node('option',t.name+' · '+t.availableSeats.length+' libre'+(t.availableSeats.length>1?'s':''));option.value='table:'+t.name;select.append(option)});
+ select.value=current==='__none__'||createTables.some(t=>'table:'+t.name===current&&t.availableSeats.length>=minimum)?current:'';
  select.disabled=false;createTablesReady=true;$('#create-submit').disabled=false;syncCreateSeat();
 }
 async function loadTableOptions(){
- createTablesReady=false;$('#create-table').disabled=true;$('#create-seat').disabled=true;$('#create-submit').disabled=true;$('#create-table-hint').textContent='Chargement des places disponibles…';
+ createTablesReady=false;$('#create-table').disabled=true;$('#create-seat').disabled=true;$('#create-partner-seat').disabled=true;$('#create-submit').disabled=true;$('#create-table-hint').textContent='Chargement des places disponibles…';
  try{createTables=await api('/api/admin/tables/availability');populateCreateTables();$('#create-message').textContent='';return true}
  catch(error){$('#create-table-hint').textContent='Impossible de charger les tables. Réessayez en rouvrant cet onglet.';$('#create-message').textContent=error.message;return false}
 }
 $('#create-table').addEventListener('change',()=>{$('#create-seat').value='';syncCreateSeat()});
+$('#create-seat').addEventListener('change',()=>syncPartnerSeat(true));
 $('#create-refresh-places').addEventListener('click',()=>loadTableOptions());
 async function loadPlan(){
  tables=await api('/api/admin/tables');const plan=$('#plan-editor'),list=$('#table-list');plan.querySelectorAll('.floor-table').forEach(x=>x.remove());list.replaceChildren();
@@ -151,7 +161,7 @@ async function loadPlan(){
 $('#plan-editor').addEventListener('click',async e=>{if(!selectedTable){$('#plan-message').textContent='Sélectionnez d’abord une table.';return}const r=e.currentTarget.getBoundingClientRect(),t=tables.find(x=>x.name===selectedTable);const x=Math.max(8,Math.min(92,(e.clientX-r.left)/r.width*100)),y=Math.max(12,Math.min(88,(e.clientY-r.top)/r.height*100));try{await api('/api/admin/tables',{method:'PUT',body:JSON.stringify({...t,x,y})});$('#plan-message').textContent='Position enregistrée.';loadPlan()}catch(error){$('#plan-message').textContent=error.message}});
 $('#table-form').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget;try{await api('/api/admin/tables',{method:'POST',body:JSON.stringify(formData(form))});form.reset();$('#plan-message').textContent='Table ajoutée.';try{await loadPlan()}catch{$('#plan-message').textContent='Table ajoutée. Actualisez le plan pour la voir.'}}catch(error){$('#plan-message').textContent=error.message}});
 async function loadAudit(){const list=$('#audit-list');list.replaceChildren();const items=await api('/api/admin/audit');if(!items.length)list.append(node('div','Aucune opération enregistrée.'));items.forEach(x=>list.append(node('div',new Date(x.at).toLocaleString('fr-FR')+' · '+x.actor+' · '+x.action+' · '+x.detail)))}
-$('#export').addEventListener('click',()=>{const csvCell=x=>'"'+String(x??'').replace(/^[=+@\-]/,"'$&").replace(/"/g,'""')+'"';const rows=[['Nom','RSVP','Table','Siège','Arrivée','Installé','Révoqué'],...guests.map(g=>[g.name,g.rsvp,g.table,g.seat,g.arrivedAt,g.seatedAt,g.revoked?'oui':'non'])];const blob=new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='invites.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
+$('#export').addEventListener('click',()=>{const csvCell=x=>'"'+String(x??'').replace(/^[=+@\-]/,"'$&").replace(/"/g,'""')+'"';const rows=[['Nom','Deuxième personne','RSVP','Table','Siège 1','Siège 2','Arrivée','Installé','Révoqué'],...guests.map(g=>[g.name,g.partnerName,g.rsvp,g.table,g.seat,g.partnerSeat,g.arrivedAt,g.seatedAt,g.revoked?'oui':'non'])];const blob=new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='invites.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
 function stopScan(){scanGeneration++;scanning=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('#video').srcObject=null;$('#scanner').hidden=true}
 $('#scan-stop').addEventListener('click',stopScan);
 async function resolvePass(token){

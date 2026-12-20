@@ -46,6 +46,8 @@ CREATE TABLE IF NOT EXISTS staff_sessions (token_hash TEXT PRIMARY KEY, role TEX
 const guestColumns=['seated_at','title','partner_name','partner_title','invitation_cipher'];
 if(db.postgres){for(const column of guestColumns)await db.exec('ALTER TABLE guests ADD COLUMN IF NOT EXISTS '+column+' TEXT')}
 else{const existing=await db.prepare('PRAGMA table_info(guests)').all();for(const column of guestColumns)if(!existing.some(item=>item.name===column))await db.exec('ALTER TABLE guests ADD COLUMN '+column+' TEXT')}
+if(db.postgres)await db.exec('ALTER TABLE guests ADD COLUMN IF NOT EXISTS partner_seat INTEGER');
+else if(!(await db.prepare('PRAGMA table_info(guests)').all()).some(item=>item.name==='partner_seat'))await db.exec('ALTER TABLE guests ADD COLUMN partner_seat INTEGER');
 if(!db.postgres)await db.exec('CREATE TRIGGER IF NOT EXISTS delete_guestbook_before_guest BEFORE DELETE ON guests BEGIN DELETE FROM guestbook WHERE guest_id=OLD.id; END; CREATE TRIGGER IF NOT EXISTS delete_drinks_before_guest BEFORE DELETE ON guests BEGIN DELETE FROM drink_choices WHERE guest_id=OLD.id; END; CREATE TRIGGER IF NOT EXISTS delete_drink_orders_before_guest BEFORE DELETE ON guests BEGIN DELETE FROM drink_orders WHERE guest_id=OLD.id; END');
 await db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO NOTHING').run('secret',random());
 passSecret=await getSetting('secret');
@@ -72,7 +74,7 @@ const attempts = new Map();
 const passFor = guest => crypto.createHmac('sha256', passSecret).update(guest.id + ':' + guest.pass_version).digest('base64url');
 const withTitle=(title,name)=>[title==='mr'?'Monsieur':title==='mme'?'Madame':'',name].filter(Boolean).join(' ');
 const guestDisplay=g=>[withTitle(g.title,g.name),g.partner_name?withTitle(g.partner_title,g.partner_name):''].filter(Boolean).join(' et ');
-const publicGuest = g => ({id:g.id,name:g.name,title:g.title||'',partnerName:g.partner_name||'',partnerTitle:g.partner_title||'',displayName:guestDisplay(g),guestCount:g.partner_name?2:1,rsvp:g.rsvp,table:g.table_name,seat:g.seat,arrivedAt:g.arrived_at,seatedAt:g.seated_at,revoked:!!g.revoked});
+const publicGuest = g => ({id:g.id,name:g.name,title:g.title||'',partnerName:g.partner_name||'',partnerTitle:g.partner_title||'',partnerSeat:g.partner_seat||null,displayName:guestDisplay(g),guestCount:g.partner_name?2:1,rsvp:g.rsvp,table:g.table_name,seat:g.seat,arrivedAt:g.arrived_at,seatedAt:g.seated_at,revoked:!!g.revoked});
 const drinkArt=(label,category)=>{const key=label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();if(category.startsWith('Bi'))return /guinness|turbo|doppel|nkoyi|chui|simba/.test(key)?'dark-beer':'lager';if(category.startsWith('Malt'))return 'malt';if(category==='Sodas')return /coca|cola|world/.test(key)?'cola':'citrus';if(category.startsWith('Eaux'))return /jus/.test(key)?'juice':'water';if(category==='Vins')return /champagne/.test(key)?'champagne':'wine';return 'water'};
 const drinkImages={Castel:'/drink-brands/castel-card.webp',Primus:'/drink-brands/primus-card.webp','Mützig Lager':'/drink-brands/mutzig-card.webp','Mützig Class':'/drink-brands/mutzig-card.webp','Mützig Super Bock':'/drink-brands/mutzig-card.webp','Turbo King':'/drink-brands/turbo-king-card.webp',Heineken:'/drink-brands/heineken-card.webp',Tiger:'/drink-brands/tiger-card.webp',Beaufort:'/drink-brands/beaufort-card.webp','Doppel Munich':'/drink-brands/doppel-munich-card.webp',Nkoyi:'/drink-brands/nkoyi-card.webp','33 Export':'/drink-brands/33-export-card.webp',Tembo:'/drink-brands/tembo-card.webp',Simba:'/drink-brands/simba-card.webp',Chui:'/drink-brands/chui-card.webp',Legend:'/drink-brands/legend-card.webp',Racines:'/drink-brands/racines-card.webp',"N’Tay":'/drink-brands/ntay-card.webp',Guinness:'/drink-brands/guinness-card.webp',Maltina:'/drink-brands/maltina-card.webp','Doppel Energy Malt':'/drink-brands/doppel-energy-card.webp','XXL Energy':'/drink-brands/xxl-energy-card.webp','Coca-Cola':'/drink-brands/coca-cola-card.webp',Fanta:'/drink-brands/fanta-card.webp',Sprite:'/drink-brands/sprite-card.webp',"Vital’O":'/drink-brands/vitalo-card.webp',Schweppes:'/drink-brands/schweppes-card.webp','World Cola':'/drink-brands/world-cola-card.webp',Youzou:'/drink-brands/youzou-card.webp','Top Tropical':'/drink-brands/top-tropical-card.webp','Top Orange':'/drink-brands/top-orange-card.webp','Top Grenadine':'/drink-brands/top-grenadine-card.webp',"D’jino":'/drink-brands/djino-card.webp','Eau Vive':'/drink-brands/eau-vive-card.webp',Cristal:'/drink-brands/cristal-card.webp'};
 const drinkMenu=[
@@ -161,8 +163,22 @@ async function canonicalSeat(table,seat){
  const matches=await matchingTables(table),t=matches.find(item=>item.name===table)||(matches.length===1?matches[0]:null);
  return t&&seat<=t.capacity?{table:t.name}:null;
 }
+async function resolveGuestPlacement(table,seat,partnerSeat,hasPartner,excludeId){
+ const place=await canonicalSeat(table,seat);if(!place)return {error:'invalid'};
+ if(!place.table)return partnerSeat?{error:'invalid'}:{table:null,seat:null,partnerSeat:null};
+ const matches=await matchingTables(place.table),capacity=matches[0].capacity,all=await db.prepare('SELECT id,table_name,seat,partner_seat FROM guests WHERE table_name IS NOT NULL').all();
+ const occupied=new Set(all.filter(guest=>guest.id!==excludeId&&guest.table_name===place.table).flatMap(guest=>[guest.seat,guest.partner_seat]).filter(Boolean));
+ if(occupied.has(seat))return {error:'occupied'};
+ let second=hasPartner?(partnerSeat?Number(partnerSeat):null):null;
+ if(hasPartner&&!second){const available=Array.from({length:capacity},(_,index)=>index+1).filter(number=>number!==seat&&!occupied.has(number));second=available.includes(seat+1)?seat+1:available[0]}
+ if(hasPartner&&(!Number.isInteger(second)||second<1||second>capacity||second===seat))return {error:'invalid'};
+ if(hasPartner&&occupied.has(second))return {error:'occupied'};
+ return {table:place.table,seat,partnerSeat:hasPartner?second:null};
+}
 let tableCreationQueue=Promise.resolve();
 async function serializeTableCreation(operation){const previous=tableCreationQueue;let release;tableCreationQueue=new Promise(resolve=>{release=resolve});await previous;try{return await operation()}finally{release()}}
+let guestPlacementQueue=Promise.resolve();
+async function serializeGuestPlacement(operation){const previous=guestPlacementQueue;let release;guestPlacementQueue=new Promise(resolve=>{release=resolve});await previous;try{return await operation()}finally{release()}}
 const server = http.createServer(async (req,res)=>{
  try {
   await ready;
@@ -229,7 +245,7 @@ const server = http.createServer(async (req,res)=>{
   }
   if(route==='/api/floorplan' && method==='GET'){
    const g=await guest(req);if(!g)return send(res,401,{error:'Invitation invalide ou révoquée.'});
-   return send(res,200,{tables:await db.prepare('SELECT * FROM floor_tables ORDER BY name').all(),myTable:g.table_name,mySeat:g.seat});
+    return send(res,200,{tables:await db.prepare('SELECT * FROM floor_tables ORDER BY name').all(),myTable:g.table_name,mySeat:g.seat,myPartnerSeat:g.partner_seat});
   }
   if(route==='/api/login' && method==='POST'){
    if(!limit('login:'+req.socket.remoteAddress))return send(res,429,{error:'Trop de tentatives.'});
@@ -252,7 +268,7 @@ const server = http.createServer(async (req,res)=>{
    if(route==='/api/staff/drinks' && method==='GET'){
     const guests=await db.prepare('SELECT * FROM guests WHERE arrived_at IS NOT NULL AND revoked=0 ORDER BY table_name,name').all();
     const orders=await db.prepare('SELECT * FROM drink_orders ORDER BY ordered_at,id').all();
-    return send(res,200,{menu:drinkMenu,people:guests.flatMap(g=>drinkPeople(g,orders.filter(order=>order.guest_id===g.id)).map(p=>({...p,id:g.id,table:g.table_name,seat:p.person==='primary'?g.seat:null})))});
+    return send(res,200,{menu:drinkMenu,people:guests.flatMap(g=>drinkPeople(g,orders.filter(order=>order.guest_id===g.id)).map(p=>({...p,id:g.id,table:g.table_name,seat:p.person==='primary'?g.seat:g.partner_seat})))});
    }
    if(route==='/api/staff/drinks' && method==='PUT'){
     const x=await body(req),g=await db.prepare('SELECT * FROM guests WHERE id=?').get(clean(x.id)),drink=validatedDrink(x.drink);
@@ -288,36 +304,41 @@ const server = http.createServer(async (req,res)=>{
    }
    if(route==='/api/staff/seated' && method==='POST'){
     const x=await body(req),id=clean(x.id);
-    const result=await db.prepare('UPDATE guests SET seated_at=? WHERE id=? AND revoked=0 AND arrived_at IS NOT NULL AND table_name IS NOT NULL AND seat IS NOT NULL AND seated_at IS NULL').run(now(),id);
+     const result=await db.prepare('UPDATE guests SET seated_at=? WHERE id=? AND revoked=0 AND arrived_at IS NOT NULL AND table_name IS NOT NULL AND seat IS NOT NULL AND (partner_name IS NULL OR partner_seat IS NOT NULL) AND seated_at IS NULL').run(now(),id);
     const g=await db.prepare('SELECT * FROM guests WHERE id=?').get(id);
     if(!g||g.revoked)return send(res,404,{error:'Invitation inconnue ou révoquée.'});
     if(!result.changes){
      if(!g.arrived_at)return send(res,409,{error:'Enregistrez d’abord son arrivée.',guest:publicGuest(g)});
-     if(!g.table_name||!g.seat)return send(res,409,{error:'Aucune place n’est attribuée à cet invité.',guest:publicGuest(g)});
+      if(!g.table_name||!g.seat||(g.partner_name&&!g.partner_seat))return send(res,409,{error:'Toutes les places ne sont pas attribuées à cette invitation.',guest:publicGuest(g)});
      return send(res,409,{error:'Cet invité est déjà installé.',guest:publicGuest(g)});
     }
     await audit(role,'installation',g.id);return send(res,200,publicGuest(g));
    }
    if(route==='/api/admin/guests' && method==='POST'){
-    const x=await body(req),name=clean(x.name),seat=x.seat?Number(x.seat):null;let table=clean(x.table)||null;
+    const x=await body(req),name=clean(x.name),seat=x.seat?Number(x.seat):null,requestedPartnerSeat=x.partnerSeat?Number(x.partnerSeat):null;let table=clean(x.table)||null;
     const title=clean(x.title,10),partnerName=clean(x.partnerName),partnerTitle=clean(x.partnerTitle,10);
     if((x.invitationType!==undefined&&!['individual','couple'].includes(x.invitationType))||(x.title!==undefined&&!title)||!['','mr','mme'].includes(title)||!['','mr','mme'].includes(partnerTitle)||(x.invitationType==='individual'&&partnerName)||(x.invitationType==='couple'&&(!partnerName||!partnerTitle))||(partnerName&&!partnerTitle))return send(res,400,{error:'Vérifiez les civilités et les noms des invités.'});
-    const place=await canonicalSeat(table,seat);if(!name||!place)return send(res,400,{error:'Indiquez un nom et une table existante avec un siège dans sa capacité.'});table=place.table;
+    if(!name)return send(res,400,{error:'Indiquez le nom de l’invité.'});
     const id=crypto.randomUUID(),token=random(),code=crypto.randomBytes(4).toString('hex').toUpperCase();
-    try{await db.prepare('INSERT INTO guests(id,name,invitation_hash,recovery_hash,table_name,seat,title,partner_name,partner_title,invitation_cipher) VALUES(?,?,?,?,?,?,?,?,?,?)').run(id,name,hash(token),hash(code),table,seat,title,partnerName||null,partnerName?partnerTitle:null,sealInvitation(token,id))}
-    catch(e){if(String(e).includes('UNIQUE'))return send(res,409,{error:'Ce siège est déjà attribué.'});throw e}
-    await audit(role,'création invité',id);return send(res,201,{guest:publicGuest(await db.prepare('SELECT * FROM guests WHERE id=?').get(id)),token,code});
+    return serializeGuestPlacement(async()=>{
+     const place=await resolveGuestPlacement(table,seat,requestedPartnerSeat,!!partnerName);if(place.error==='occupied')return send(res,409,{error:'L’un de ces sièges est déjà attribué.'});if(place.error)return send(res,400,{error:'Choisissez une table existante et un siège disponible pour chaque personne.'});
+     try{await db.prepare('INSERT INTO guests(id,name,invitation_hash,recovery_hash,table_name,seat,partner_seat,title,partner_name,partner_title,invitation_cipher) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(id,name,hash(token),hash(code),place.table,place.seat,place.partnerSeat,title,partnerName||null,partnerName?partnerTitle:null,sealInvitation(token,id))}
+     catch(e){if(String(e).includes('UNIQUE'))return send(res,409,{error:'L’un de ces sièges est déjà attribué.'});throw e}
+     await audit(role,'création invité',id);return send(res,201,{guest:publicGuest(await db.prepare('SELECT * FROM guests WHERE id=?').get(id)),token,code});
+    });
    }
    if(route==='/api/admin/guest' && method==='PUT'){
     const x=await body(req), id=clean(x.id),seat=x.seat?Number(x.seat):null;let table=clean(x.table)||null;
     const existing=await db.prepare('SELECT * FROM guests WHERE id=?').get(id);if(!existing)return send(res,404,{error:'Invité introuvable.'});
     const name=x.name===undefined?existing.name:clean(x.name);if(!name)return send(res,400,{error:'Le nom est obligatoire.'});
-    const title=x.title===undefined?(existing.title||''):clean(x.title,10),partnerName=x.partnerName===undefined?(existing.partner_name||''):clean(x.partnerName),partnerTitle=x.partnerTitle===undefined?(existing.partner_title||''):clean(x.partnerTitle,10);
+    const title=x.title===undefined?(existing.title||''):clean(x.title,10),partnerName=x.partnerName===undefined?(existing.partner_name||''):clean(x.partnerName),partnerTitle=x.partnerTitle===undefined?(existing.partner_title||''):clean(x.partnerTitle,10),requestedPartnerSeat=x.partnerSeat===undefined?existing.partner_seat:(x.partnerSeat?Number(x.partnerSeat):null);
     if(!['','mr','mme'].includes(title)||!['','mr','mme'].includes(partnerTitle)||(partnerName&&!partnerTitle))return send(res,400,{error:'Civilité du couple invalide.'});
-    const place=await canonicalSeat(table,seat);if(!place)return send(res,400,{error:'Choisissez une table existante et un siège dans sa capacité.'});table=place.table;
-    try{const result=await db.prepare("UPDATE guests SET seated_at=CASE WHEN COALESCE(table_name,'')=COALESCE(?,'') AND COALESCE(seat,0)=COALESCE(CAST(? AS INTEGER),0) THEN seated_at ELSE NULL END,name=?,title=?,partner_name=?,partner_title=?,table_name=?,seat=? WHERE id=?").run(table,seat,name,title,partnerName||null,partnerName?partnerTitle:null,table,seat,id);if(!result.changes)return send(res,404,{error:'Invité introuvable.'})}catch(e){if(String(e).includes('UNIQUE'))return send(res,409,{error:'Ce siège est déjà attribué.'});throw e}
-    if((existing.partner_name||'')!==partnerName){await db.prepare("DELETE FROM drink_choices WHERE guest_id=? AND person='partner'").run(id);await db.prepare("DELETE FROM drink_orders WHERE guest_id=? AND person='partner'").run(id)}
-    await audit(role,'modification invité',id);return send(res,200,{ok:true});
+    return serializeGuestPlacement(async()=>{
+     const place=await resolveGuestPlacement(table,seat,requestedPartnerSeat,!!partnerName,id);if(place.error==='occupied')return send(res,409,{error:'L’un de ces sièges est déjà attribué.'});if(place.error)return send(res,400,{error:'Choisissez une table existante et un siège disponible pour chaque personne.'});
+     try{const result=await db.prepare("UPDATE guests SET seated_at=CASE WHEN COALESCE(table_name,'')=COALESCE(?,'') AND COALESCE(seat,0)=COALESCE(CAST(? AS INTEGER),0) AND COALESCE(partner_seat,0)=COALESCE(CAST(? AS INTEGER),0) THEN seated_at ELSE NULL END,name=?,title=?,partner_name=?,partner_title=?,table_name=?,seat=?,partner_seat=? WHERE id=?").run(place.table,place.seat,place.partnerSeat,name,title,partnerName||null,partnerName?partnerTitle:null,place.table,place.seat,place.partnerSeat,id);if(!result.changes)return send(res,404,{error:'Invité introuvable.'})}catch(e){if(String(e).includes('UNIQUE'))return send(res,409,{error:'L’un de ces sièges est déjà attribué.'});throw e}
+     if((existing.partner_name||'')!==partnerName){await db.prepare("DELETE FROM drink_choices WHERE guest_id=? AND person='partner'").run(id);await db.prepare("DELETE FROM drink_orders WHERE guest_id=? AND person='partner'").run(id)}
+     await audit(role,'modification invité',id);return send(res,200,{ok:true});
+    });
    }
    if(route==='/api/admin/invitation-link' && method==='POST'){
     const x=await body(req),id=clean(x.id),g=await db.prepare('SELECT * FROM guests WHERE id=?').get(id);
@@ -356,9 +377,9 @@ const server = http.createServer(async (req,res)=>{
    }
    if(route==='/api/admin/tables/availability' && method==='GET'){
     const tables=await db.prepare('SELECT * FROM floor_tables ORDER BY name').all();
-    const occupied=await db.prepare('SELECT table_name,seat FROM guests WHERE table_name IS NOT NULL AND seat IS NOT NULL').all();
+    const occupied=await db.prepare('SELECT table_name,seat,partner_seat FROM guests WHERE table_name IS NOT NULL AND seat IS NOT NULL').all();
     return send(res,200,tables.map(table=>{
-     const taken=new Set(occupied.filter(guest=>guest.table_name===table.name).map(guest=>guest.seat));
+     const taken=new Set(occupied.filter(guest=>guest.table_name===table.name).flatMap(guest=>[guest.seat,guest.partner_seat]).filter(Boolean));
      const availableSeats=Array.from({length:table.capacity},(_,i)=>i+1).filter(seat=>!taken.has(seat));
      return {name:table.name,capacity:table.capacity,availableSeats};
     }));
@@ -377,7 +398,7 @@ const server = http.createServer(async (req,res)=>{
     const x=await body(req),requestedName=clean(x.name),px=Number(x.x),py=Number(x.y),capacity=Number(x.capacity);
     if(!Number.isInteger(capacity)||capacity<1||capacity>30||!Number.isFinite(px)||!Number.isFinite(py)||px<8||px>92||py<12||py>88)return send(res,400,{error:'Coordonnées ou capacité invalides.'});
     const matches=await matchingTables(requestedName),table=matches.find(item=>item.name===requestedName)||(matches.length===1?matches[0]:null);if(!table)return send(res,404,{error:'Table introuvable ou nom ambigu.'});const name=table.name;
-    if((await db.prepare('SELECT count(*) AS n FROM guests WHERE table_name=? AND seat>?').get(name,capacity)).n)return send(res,409,{error:'Des sièges occupés dépassent cette capacité.'});
+    if((await db.prepare('SELECT count(*) AS n FROM guests WHERE table_name=? AND (seat>? OR partner_seat>?)').get(name,capacity,capacity)).n)return send(res,409,{error:'Des sièges occupés dépassent cette capacité.'});
     const r=await db.prepare('UPDATE floor_tables SET x=?,y=?,capacity=?,shape=? WHERE name=?').run(Math.round(px),Math.round(py),capacity,x.shape==='rectangle'?'rectangle':'round',name);
     if(!r.changes)return send(res,404,{error:'Table introuvable.'});
     await audit(role,'modification table',name);return send(res,200,{ok:true});
