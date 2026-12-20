@@ -14,7 +14,7 @@ function setup({reduced=false,invalid=false,audioRejected=false}={}){
  vm.runInNewContext(fs.readFileSync('public/invitation.js','utf8'),context);return {elements,timers,bodyClasses,sound,vibrations,tones};
 }
 test('les portes s\u2019ouvrent puis rendent l\u2019invitation interactive',async()=>{
- const html=fs.readFileSync('public/invitation.html','utf8');assert.match(html,/wedding-door\.css/);assert.match(html,/door-leaf door-left/);assert.match(html,/door-leaf door-right/);assert.match(html,/<audio id="door-sound" src="\/door-reveal\.mp3"/);assert.match(html,/type="checkbox" switch/);assert.match(html,/ACTIVEZ POUR OUVRIR/);assert.doesNotMatch(html,/GLISSEZ|open-switch-hint/);
+ const html=fs.readFileSync('public/invitation.html','utf8');assert.match(html,/wedding-door\.css/);assert.match(html,/door-leaf door-left/);assert.match(html,/door-leaf door-right/);assert.match(html,/<audio id="door-sound" src="\/door-reveal\.mp3"/);assert.match(html,/type="checkbox" switch/);assert.match(html,/ACTIVEZ POUR OUVRIR/);assert.doesNotMatch(html,/id="skip"|Passer l.animation|GLISSEZ|open-switch-hint/);
  const ui=setup();await new Promise(resolve=>setImmediate(resolve));assert.equal(ui.elements.get('#invitation').inert,true);assert.equal(ui.elements.get('#open-envelope').disabled,false);assert.equal(ui.sound.plays,0);
  ui.elements.get('#open-envelope').pointerdown();ui.elements.get('#open-envelope').checked=true;ui.elements.get('#open-envelope').change();assert.equal(ui.sound.plays,1);assert.equal(ui.sound.muted,false);assert.equal(ui.sound.volume,.55);assert.equal(ui.elements.get('#opening').hidden,false);assert.equal(ui.elements.get('#invitation').inert,true);assert.equal(ui.bodyClasses.has('opening-active'),true);
  const animation=ui.timers.find(t=>t.ms===2400);assert.ok(animation);animation.fn();assert.equal(ui.elements.get('#opening').hidden,true);assert.equal(ui.elements.get('#invitation').inert,false);assert.equal(ui.bodyClasses.has('opening-active'),false);assert.equal(ui.bodyClasses.has('invitation-revealed'),true);assert.equal(ui.sound.pauses,1);
@@ -25,8 +25,7 @@ test('l’interrupteur vibre puis joue le son une fois basculé',async()=>{
  opener.pointermove({clientX:100});opener.pointermove({clientX:200});assert.deepEqual(ui.tones,[610,740]);
  assert.equal(ui.timers.length,0);opener.checked=true;opener.change();assert.equal(ui.sound.muted,false);assert.equal(ui.sound.volume,.55);assert.deepEqual(Array.from(ui.vibrations.at(-1)),[20,25,50]);assert.ok(ui.timers.some(t=>t.ms===2400));
 });
-test('passer l\u2019animation ouvre imm\u00e9diatement et le mouvement r\u00e9duit est respect\u00e9',async()=>{
- const normal=setup();await new Promise(resolve=>setImmediate(resolve));normal.elements.get('#skip').click();assert.equal(normal.elements.get('#opening').hidden,true);assert.equal(normal.elements.get('#invitation').inert,false);assert.equal(normal.timers.length,0);assert.equal(normal.sound.plays,0);
+test('le mouvement r\u00e9duit ouvre imm\u00e9diatement sans option pour passer',async()=>{
  const reduced=setup({reduced:true});await new Promise(resolve=>setImmediate(resolve));assert.equal(reduced.elements.get('#opening').hidden,true);assert.equal(reduced.elements.get('#invitation').inert,false);assert.equal(reduced.timers.length,0);assert.equal(reduced.sound.plays,0);
 });
 test('une invitation invalide garde l\u2019acc\u00e8s \u00e0 la r\u00e9cup\u00e9ration',async()=>{

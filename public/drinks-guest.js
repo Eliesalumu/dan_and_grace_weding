@@ -11,7 +11,7 @@
   if(!data.people.some(p=>p.person===active))active='primary';
   const selected=data.people.find(p=>p.person===active);
   const complete=data.people.every(person=>person.drink);
-  selectionSummary.textContent=complete?(data.people.length===1?'Votre choix : '+selected.drink+' · Modifier':'Vos choix sont enregistrés · Voir ou modifier'):'Choisir '+(data.people.length===1?'ma boisson':'nos boissons');
+  selectionSummary.textContent=complete?(data.people.length===1?'Commande reçue · '+selected.drink:'Commandes reçues · Voir ou modifier'):'Choisir '+(data.people.length===1?'ma boisson':'nos boissons');
   if(data.people.length>1)data.people.forEach(person=>{
    const button=document.createElement('button');button.type='button';button.className='drink-person';button.textContent=person.name+(person.drink?' ✓':'');button.disabled=busy;button.setAttribute('aria-pressed',String(person.person===active));button.addEventListener('click',()=>{active=person.person;otherForm.hidden=true;status.textContent='';render()});people.append(button);
   });
@@ -23,13 +23,14 @@
   const visible=data.menu.filter(item=>term?item.label.toLocaleLowerCase('fr').includes(term):(category==='Tout'||(category==='Populaires'?popular.includes(item.label):item.category===category)));
   visible.forEach(item=>{
    const button=document.createElement('button');button.type='button';button.className='drink-option';button.disabled=busy;button.setAttribute('aria-pressed',String(selected.drink===item.label));
-   const img=document.createElement('img');img.src=item.image||'/'+item.fallback;img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>{img.onerror=null;img.src='/'+item.fallback};
-   const label=document.createElement('span');label.textContent=item.label;button.append(img,label);button.addEventListener('click',()=>choose(item.label));options.append(button);
+   const art=document.createElement('span');art.className='drink-option-art';art.setAttribute('data-art',item.art||'water');art.setAttribute('aria-hidden','true');
+   const copy=document.createElement('span');copy.className='drink-option-copy';const label=document.createElement('strong');label.textContent=item.label;const categoryLabel=document.createElement('small');categoryLabel.textContent=item.category;copy.append(label,categoryLabel);
+   const check=document.createElement('span');check.className='drink-option-check';check.setAttribute('aria-hidden','true');check.textContent='✓';button.append(art,copy,check);button.addEventListener('click',()=>choose(item.label));options.append(button);
   });
   const another=document.createElement('button');another.type='button';another.className='drink-option drink-option-other';another.disabled=busy;another.setAttribute('aria-pressed',String(!!selected.drink&&!data.menu.some(item=>item.label===selected.drink)));
   const symbol=document.createElement('span');symbol.className='drink-other-icon';symbol.setAttribute('aria-hidden','true');symbol.textContent='✦';const label=document.createElement('span');label.textContent='Autre';another.append(symbol,label);
   another.addEventListener('click',()=>{otherForm.hidden=false;other.value='';other.focus()});options.append(another);
-  if(selected.drink&&!status.textContent)status.textContent='Votre choix : '+selected.drink+(selected.servedAt?' · servi':' · transmis à notre équipe')+'. Vous pouvez le modifier.';
+  if(selected.drink&&!status.textContent)status.textContent=selected.servedAt?'Votre '+selected.drink+' a été servie.':'Notre équipe a reçu votre commande : '+selected.drink+'.';
  }
  search.addEventListener('input',render);
  async function load(){
@@ -38,9 +39,9 @@
   catch{if(current!==generation||!arrived)return;loading.textContent='Les boissons sont momentanément indisponibles. ';const retry=document.createElement('button');retry.type='button';retry.textContent='Réessayer';retry.addEventListener('click',load);loading.append(retry)}
  }
  async function choose(drink){
-  if(busy)return;busy=true;generation++;status.textContent='Enregistrement…';render();
-  try{const person=active,result=await request('PUT',{person,drink});if(!arrived)return;data=result;otherForm.hidden=true;const missing=data.people.find(p=>p.person!==person&&!p.drink);active=missing?.person||person;if(missing){search.value='';category='Populaires'}else{selection.open=false;selectionSummary.focus({preventScroll:true})}status.textContent=missing?'Choix enregistré. '+missing.name+', à vous de choisir.':'Merci ! Votre choix est transmis à notre équipe.'}
-  catch(error){status.textContent=error.message||'Impossible d’enregistrer votre choix. Réessayez.'}
+  if(busy)return;busy=true;generation++;status.setAttribute('data-state','pending');status.textContent='Notre équipe reçoit votre commande…';render();
+  try{const person=active,result=await request('PUT',{person,drink});if(!arrived)return;data=result;otherForm.hidden=true;const missing=data.people.find(p=>p.person!==person&&!p.drink);active=missing?.person||person;if(missing){search.value='';category='Populaires'}else{selection.open=false;selectionSummary.focus({preventScroll:true})}status.setAttribute('data-state','success');status.textContent=missing?'Choix enregistré. '+missing.name+', à vous de choisir.':'À votre soif ! Notre équipe a bien reçu votre commande.'}
+  catch(error){status.setAttribute('data-state','error');status.textContent=error.message||'Impossible d’enregistrer votre choix. Réessayez.'}
   finally{busy=false;render()}
  }
  async function sync(){

@@ -58,7 +58,6 @@
 .open-switch-input:disabled~.open-switch-visual{opacity:.55}
 .open-envelope:has(.open-switch-input:disabled){cursor:wait;opacity:.7}
 @keyframes switch-attention{0%{box-shadow:0 0 0 0 #d8b66a4d;opacity:.9}75%,100%{box-shadow:0 0 0 12px #d8b66a00;opacity:.25}}
-.skip{min-height:44px;margin:clamp(8px,2vh,24px) auto 0;padding:8px 14px;color:#ead8bb;text-decoration:underline;text-underline-offset:4px}
 .opening.opened .door-left{transform:rotateY(88deg);filter:brightness(.65)}
 .opening.opened .door-right{transform:rotateY(-88deg);filter:brightness(.65)}
 .opening.opened .door-glow{opacity:1}
@@ -75,6 +74,6 @@
 }
 @media(max-height:520px){
  .opening-content{padding:12px}.opening-monogram{font-size:clamp(58px,13vh,88px);margin:8px 0}.opening-line{height:22px}
- .opening-greeting{font-size:19px;margin:8px auto}.open-envelope{margin:7px auto 0;gap:7px}.open-switch-wrap{height:44px}.skip{margin:3px auto 0;min-height:40px}
+ .opening-greeting{font-size:19px;margin:8px auto}.open-envelope{margin:7px auto 0;gap:7px}.open-switch-wrap{height:44px}
 }
 @media(prefers-reduced-motion:reduce){.door-leaf,.door-glow,.door-seam,.opening{transition:none!important}.open-switch-wrap:before{animation:none!important}}

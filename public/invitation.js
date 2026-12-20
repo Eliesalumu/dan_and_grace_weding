@@ -12,7 +12,7 @@ function playDoorSound(){
 }
 function openInvitation(immediate=false){
  if(openingStarted)return;openingStarted=true;
- const opening=$('#opening');opening.classList.add('opened');$('#open-envelope').disabled=true;$('#skip').disabled=true;
+ const opening=$('#opening');opening.classList.add('opened');$('#open-envelope').disabled=true;
  const finish=()=>{try{const sound=$('#door-sound');sound.loop=false;sound.muted=false;sound.pause();sound.currentTime=0;doorSoundPrimed=false}catch{}opening.hidden=true;$('#invitation').inert=false;document.body.classList.remove('opening-active');document.body.classList.add('invitation-revealed')};
  if(immediate)finish();else setTimeout(finish,2400);
 }
@@ -41,7 +41,6 @@ opener.addEventListener('change',()=>{if(opener.checked)completeSwitch();else ca
 opener.addEventListener('click',()=>{if(opener.checked)completeSwitch();else cancelPrimedSound()});
 opener.addEventListener('pointercancel',cancelPrimedSound);
 opener.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();opener.checked=true;completeSwitch()}});
-$('#skip').addEventListener('click',()=>{if(!$('#open-envelope').disabled)openInvitation(true)});
 const statusText=status=>({pending:'Votre réponse est en attente.',confirmed:'Votre présence est confirmée. Nous avons hâte de vous retrouver !',declined:'Votre réponse a bien été enregistrée.'}[status]);
 async function initialize(){
  try{

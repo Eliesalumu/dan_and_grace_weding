@@ -22,7 +22,8 @@ test('du scan au service : choix par personne, suivi, modification et suppressio
  assert.equal((await call('/api/drinks','PUT',{person:'partner',drink:'Maltina'},guest)).status,200);
  assert.equal((await call('/api/drinks','PUT',{person:'third',drink:'Castel'},guest)).status,400);
  assert.equal((await call('/api/drinks','PUT',{person:'primary',drink:' '.repeat(2)},guest)).status,400);
- response=await call('/api/drinks','GET',null,guest);state=await response.json();assert.deepEqual(state.people.map(p=>p.drink),['Castel','Maltina']);assert.ok(state.menu.some(p=>p.label==='Primus'&&p.fallback));
+ response=await call('/api/drinks','GET',null,guest);state=await response.json();assert.deepEqual(state.people.map(p=>p.drink),['Castel','Maltina']);assert.ok(state.menu.some(p=>p.label==='Primus'&&p.fallback));assert.ok(state.menu.every(p=>p.art));
+ response=await call('/drink-atlas.webp');assert.equal(response.status,200);assert.match(response.headers.get('content-type'),/image\/webp/);
  assert.equal((await call('/api/staff/drinks/served','POST',{id,person:'primary',drink:'Castel',served:true},staff)).status,200);
  assert.equal((await call('/api/drinks','PUT',{person:'primary',drink:'Castel'},guest)).status,200);
  state=await (await call('/api/drinks','GET',null,guest)).json();assert.ok(state.people[0].servedAt);
