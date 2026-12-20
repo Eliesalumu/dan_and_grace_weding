@@ -48,6 +48,7 @@
 .open-switch-input:checked~.open-switch-visual{background:#81683e;border-color:#f0d69c;box-shadow:inset 0 2px 8px #0005,0 0 0 7px #d6b36d26,0 0 28px #d9b66c4a}
 .open-switch-input:checked~.open-switch-visual .open-switch-knob{transform:translateX(24px)}
 .open-switch-input:focus-visible~.open-switch-visual{outline:3px solid #f0d59d;outline-offset:4px}
+.open-switch-hint{position:absolute;z-index:3;left:76px;top:5px;font-size:20px;line-height:1;filter:drop-shadow(0 2px 3px #0009);pointer-events:none;animation:switch-hint 1.15s ease-in-out infinite}
 .open-slider-copy{position:relative;z-index:1;display:grid;gap:4px;text-align:center;line-height:1}
 .open-slider-copy strong{font:600 10px/1 var(--sans);letter-spacing:.16em}
 .open-slider-copy small{font:400 9px/1 var(--sans);letter-spacing:.08em;color:#dfcdaea8;text-transform:none}
@@ -56,6 +57,7 @@
 .open-switch-input:disabled{cursor:wait}
 .open-switch-input:disabled~.open-switch-visual,.open-switch-input:disabled~.open-slider-copy,.open-switch-input:disabled~.open-slider-chevron{opacity:.55;animation:none}
 @keyframes slider-chevron{0%,100%{transform:translateX(-3px);opacity:.45}50%{transform:translateX(3px);opacity:1}}
+@keyframes switch-hint{0%,100%{transform:translateX(5px);opacity:.55}50%{transform:translateX(-3px);opacity:1}}
 .skip{min-height:44px;margin:clamp(8px,2vh,24px) auto 0;padding:8px 14px;color:#ead8bb;text-decoration:underline;text-underline-offset:4px}
 .opening.opened .door-left{transform:rotateY(88deg);filter:brightness(.65)}
 .opening.opened .door-right{transform:rotateY(-88deg);filter:brightness(.65)}
@@ -73,6 +75,6 @@
 }
 @media(max-height:520px){
  .opening-content{padding:12px}.opening-monogram{font-size:clamp(58px,13vh,88px);margin:8px 0}.opening-line{height:22px}
- .opening-greeting{font-size:19px;margin:8px auto}.open-envelope{margin:8px auto 0;height:58px;padding-left:64px}.open-switch-visual{left:7px;width:54px;height:34px}.open-switch-knob{width:26px;height:26px}.open-switch-input:checked~.open-switch-visual .open-switch-knob{transform:translateX(20px)}.skip{margin:3px auto 0;min-height:40px}
+ .opening-greeting{font-size:19px;margin:8px auto}.open-envelope{margin:8px auto 0;height:58px;padding-left:64px}.open-switch-visual{left:7px;width:54px;height:34px}.open-switch-knob{width:26px;height:26px}.open-switch-hint{left:66px;top:3px;font-size:18px}.open-switch-input:checked~.open-switch-visual .open-switch-knob{transform:translateX(20px)}.skip{margin:3px auto 0;min-height:40px}
 }
-@media(prefers-reduced-motion:reduce){.door-leaf,.door-glow,.door-seam,.opening{transition:none!important}.open-slider-chevron{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.door-leaf,.door-glow,.door-seam,.opening{transition:none!important}.open-slider-chevron,.open-switch-hint{animation:none!important}}
