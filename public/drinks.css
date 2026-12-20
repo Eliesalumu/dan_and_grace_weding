@@ -82,3 +82,18 @@
 @media(prefers-reduced-motion:reduce){.drink-confirmation,.drink-confirmation:before,.drink-confirmation-art:before,.drink-confirmation-product,.drink-confirmation-check{animation-duration:.01ms!important}.drink-option-art img{transition:none}}
 .drinks-person-orders{display:grid;gap:8px;margin-top:10px}.drinks-person-order{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:9px;padding:8px;border-radius:12px;background:#f7f2ea}.drinks-person-order strong{font-size:11px}.drinks-person-order .button{padding:8px 10px;font-size:10px;white-space:nowrap}
 @media(max-width:600px){.drinks-person-order{grid-template-columns:36px 1fr}.drinks-person-order .button{grid-column:1/-1;width:100%}}
+
+.drink-picker{border:2px solid #3d5944;background:#fffdf8;box-shadow:0 24px 65px #273c2e26}
+.drink-order-beacon{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:15px;margin:-20px -20px 18px;padding:19px 20px;border-radius:18px;background:linear-gradient(135deg,#263d2f,#466049);color:#fff;box-shadow:0 14px 30px #263d2f33}
+.drink-order-beacon .eyebrow{color:#efd79e;margin:0 0 5px}.drink-order-beacon h3{color:#fff;margin:0 0 5px}.drink-order-beacon p:not(.eyebrow){margin:0;color:#edf3ec;font-size:12px;line-height:1.45}
+.drink-order-beacon-step{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#efd79e;color:#263d2f;font-size:11px;font-weight:800;letter-spacing:.08em;box-shadow:0 0 0 7px #fff1}
+.drink-order-beacon-arrow{font-size:30px;color:#efd79e;animation:drink-arrow 1.5s ease-in-out 3}
+.drink-selection>summary{min-height:58px;display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;border:2px solid #47634d;background:#eef4eb;color:#294031;font-size:14px;font-weight:800;letter-spacing:.01em}
+.drink-selection>summary::after{content:'OUVRIR  ↓';float:none;font-size:10px;letter-spacing:.08em;color:#405f47}.drink-selection[open]>summary::after{content:'RÉDUIRE  ↑'}
+.drink-people{display:flex;flex-wrap:wrap;overflow:visible;gap:9px;padding:4px 0 14px}
+.drink-person{flex:1 1 180px;border-radius:12px;white-space:normal;text-align:center}
+.drink-person-both{flex-basis:100%;display:grid;gap:3px;min-height:66px;place-content:center;border:2px solid #3b5943;background:#f0e2bd;color:#2b3d30;box-shadow:0 9px 20px #59492f17}
+.drink-person-both strong{font-size:15px}.drink-person-both small{font-size:10px;font-weight:500;color:#66583f}.drink-person-both[aria-pressed=true]{background:#35483a;color:#fff}.drink-person-both[aria-pressed=true] small{color:#e9e5db}
+@keyframes drink-arrow{50%{transform:translateY(6px)}}
+@media(max-width:600px){.drink-picker{padding:18px 13px}.drink-order-beacon{grid-template-columns:auto 1fr;margin:-10px -5px 15px;padding:16px 14px}.drink-order-beacon-arrow{display:none}.drink-order-beacon-step{width:42px;height:42px}.drink-person{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){.drink-order-beacon-arrow{animation:none}}

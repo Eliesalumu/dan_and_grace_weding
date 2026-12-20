@@ -203,14 +203,21 @@ const server = http.createServer(async (req,res)=>{
    if(!g.arrived_at)return send(res,403,{error:'Le choix de boisson sera disponible après votre arrivée.'});
    if(method==='PUT'){
     const x=await body(req),drink=validatedDrink(x.drink);
-    if(!drinkPersonExists(g,x.person)||!drink)return send(res,400,{error:'Choisissez une personne et une boisson valide.'});
-    const limited=await serializeDrinkOrder(g.id+':'+x.person,async()=>{
-     if(isWaterDrink(drink)){await saveDrink(g,x.person,drink);return null}
-     const recent=await db.prepare('SELECT drink,ordered_at FROM drink_orders WHERE guest_id=? AND person=? ORDER BY ordered_at DESC').all(g.id,x.person);
-     const last=recent.find(order=>!isWaterDrink(order.drink));
-     const nextAt=last?new Date(last.ordered_at).getTime()+drinkCooldownMs:0;
-     if(nextAt>Date.now())return nextAt;
-     await saveDrink(g,x.person,drink);return null;
+    const targets=x.person==='both'&&g.partner_name?['primary','partner']:[x.person];
+    if(!targets.every(person=>drinkPersonExists(g,person))||!drink)return send(res,400,{error:'Choisissez une personne et une boisson valide.'});
+    const limited=await serializeDrinkOrder(g.id,async()=>{
+     if(!isWaterDrink(drink)){
+      const nowMs=Date.now(),nextTimes=[];
+      for(const person of targets){
+       const recent=await db.prepare('SELECT drink,ordered_at FROM drink_orders WHERE guest_id=? AND person=? ORDER BY ordered_at DESC').all(g.id,person);
+       const last=recent.find(order=>!isWaterDrink(order.drink));
+       const nextAt=last?new Date(last.ordered_at).getTime()+drinkCooldownMs:0;
+       if(nextAt>nowMs)nextTimes.push(nextAt);
+      }
+      if(nextTimes.length)return Math.max(...nextTimes);
+     }
+     for(const person of targets)await saveDrink(g,person,drink);
+     return null;
     });
     if(limited)return send(res,429,{error:'Patientez encore un peu avant une nouvelle boisson. L’eau reste disponible à tout moment.',retryAfterMs:limited-Date.now(),nextOrderAt:new Date(limited).toISOString()});
    }
