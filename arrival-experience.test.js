@@ -56,7 +56,8 @@ test('sur mobile le portrait remplit l’écran et la carte garde des proportion
  assert.match(css,/\.book-page\.book-inside\.event-program\{min-height:90svh;[^}]*padding:34px 18px 30px\}/);
  assert.match(css,/\.book-inside \.event-program-date\{width:100%;max-width:none;[^}]*font-size:11px;[^}]*text-align:center\}/);
  assert.match(css,/\.book-cover-front \.card-date\{display:inline-block;[^}]*font-size:clamp\(25px,7vw,30px\)/);
- assert.match(css,/\.book-inside \.event-program-grid\{grid-template-columns:1fr 1fr\}/);
+ assert.match(css,/\.book-inside \.event-program-grid\{grid-template-columns:1fr;gap:10px;border:0\}/);
+ assert.match(css,/\.book-inside \.event-program-card\.evening\{background:#334138;color:#fff\}/);
  assert.match(css,/\.inv-ending\{padding-bottom:0\}/);
  assert.match(css,/\.invitation-credit\{display:flex;min-height:54px;[^}]*padding:14px 70px 14px 10px[^}]*\}/);
  assert.match(css,/\.whatsapp-contact-copy\{display:grid\}/);
