@@ -44,7 +44,7 @@ test('le programme est révélé par une couverture unique qui s’ouvre latéra
  const html=fs.readFileSync('public/invitation.html','utf8'),css=fs.readFileSync('public/invitation-compact.css','utf8'),motion=fs.readFileSync('public/motion.js','utf8');
  assert.match(html,/class="book-invitation"/);assert.equal((html.match(/class="book-cover"/g)||[]).length,1);assert.ok(html.indexOf('id="programme"')<html.indexOf('class="book-cover"'));
  assert.doesNotMatch(html,/Deux rendez-vous/);assert.match(html,/Le programme<br><i>du grand jour\.<\/i>/);
- assert.match(css,/@keyframes book-cover-opening/);assert.match(css,/rotateY\(-176deg\)/);assert.doesNotMatch(css,/\.book-cover\{[^}]*rotateX/);assert.match(motion,/intersectionRatio>=\.65/);assert.match(motion,/setTimeout\([^]*2600/);
+ assert.match(css,/@keyframes book-cover-opening/);assert.match(css,/rotateY\(-176deg\)/);assert.doesNotMatch(css,/\.book-cover\{[^}]*rotateX/);assert.match(css,/book-cover-opening 2\.2s \.15s/);assert.match(motion,/intersectionRatio>=\.65/);assert.match(motion,/setTimeout\([^]*1400/);
 });
 
 test('sur mobile le portrait remplit l’écran et la carte garde des proportions d’invitation',()=>{
@@ -53,7 +53,9 @@ test('sur mobile le portrait remplit l’écran et la carte garde des proportion
  assert.match(css,/\.inv-hero \.discover\{left:24px;right:auto;bottom:24px;[^}]*justify-content:center[^}]*font-size:0/);
  assert.match(css,/\.inv-hero \.discover:before\{content:'👇'/);
  assert.match(css,/\.book-shell\{width:96%;margin:0 auto\}/);
- assert.match(css,/min-height:clamp\(500px,142vw,560px\)/);
+ assert.match(css,/\.book-page\.book-inside\.event-program\{min-height:90svh;[^}]*padding:34px 18px 30px\}/);
+ assert.match(css,/\.book-inside \.event-program-date\{width:100%;max-width:none;[^}]*font-size:11px;[^}]*text-align:center\}/);
+ assert.match(css,/\.book-cover-front \.card-date\{display:inline-block;[^}]*font-size:clamp\(25px,7vw,30px\)/);
  assert.match(css,/\.book-inside \.event-program-grid\{grid-template-columns:1fr 1fr\}/);
  assert.match(css,/\.inv-ending\{padding-bottom:0\}/);
  assert.match(css,/\.invitation-credit\{display:flex;min-height:54px;[^}]*padding:14px 70px 14px 10px[^}]*\}/);
@@ -66,6 +68,7 @@ test('le livret reste plat et la table avec le siege dominent la carte de placem
  assert.match(css,/\.book-card-section\{padding:36px 18px 28px;background:#f8f5ef\}/);
  assert.match(css,/\.book-invitation\{filter:none\}/);
  assert.match(css,/\.book-shell:before,\.book-shell:after\{display:none\}/);
+ assert.match(css,/\.book-cover-front\{box-shadow:none\}/);
  assert.match(css,/\.place-values\{display:grid;grid-template-columns:minmax\(0,1\.2fr\) minmax\(150px,\.8fr\)/);
  assert.match(css,/\.place-values>div:last-child\{border-color:#2f3d32;background:#2f3d32;color:#fff\}/);
 });

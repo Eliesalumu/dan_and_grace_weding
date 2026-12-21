@@ -11,9 +11,10 @@
    let bookTimer=0;
    const bookObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{
     const ready=entry.isIntersecting&&entry.intersectionRatio>=.65;
+    if(!entry.isIntersecting){if(bookTimer){clearTimeout(bookTimer);bookTimer=0}book.classList.remove('book-open');return}
     if(!ready){if(bookTimer){clearTimeout(bookTimer);bookTimer=0}return}
     if(bookTimer||book.classList.contains('book-open'))return;
-    bookTimer=setTimeout(()=>{bookTimer=0;book.classList.add('book-open');bookObserver.unobserve(book)},2600);
+    bookTimer=setTimeout(()=>{bookTimer=0;book.classList.add('book-open')},1400);
    }),{threshold:[0,.65,.85],rootMargin:'0px 0px -8%'});
    bookObserver.observe(book);
   }
