@@ -40,9 +40,9 @@ test('la nouvelle section de bienvenue précède les informations de l’invitat
  assert.match(css,/\.guest-arrived \.event-program,\.guest-arrived \.inv-card-section\{display:none\}/);
 });
 
-test('le programme est révélé par une couverture unique qui s’ouvre comme un livre',()=>{
+test('le programme est révélé par une couverture unique qui s’ouvre latéralement comme un livre',()=>{
  const html=fs.readFileSync('public/invitation.html','utf8'),css=fs.readFileSync('public/invitation-compact.css','utf8'),motion=fs.readFileSync('public/motion.js','utf8');
  assert.match(html,/class="book-invitation"/);assert.equal((html.match(/class="book-cover"/g)||[]).length,1);assert.ok(html.indexOf('id="programme"')<html.indexOf('class="book-cover"'));
  assert.doesNotMatch(html,/Deux rendez-vous/);assert.match(html,/Le programme<br><i>du grand jour\.<\/i>/);
- assert.match(css,/rotateY\(-178deg\)/);assert.match(css,/rotateX\(178deg\)/);assert.match(motion,/\.book-invitation/);
+ assert.match(css,/@keyframes book-cover-opening/);assert.match(css,/rotateY\(-176deg\)/);assert.doesNotMatch(css,/\.book-cover\{[^}]*rotateX/);assert.match(motion,/threshold:\.35/);assert.match(motion,/setTimeout\([^]*850/);
 });

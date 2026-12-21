@@ -3,10 +3,15 @@
  if(media.matches)return;
  if('IntersectionObserver' in window){
   // Keep the first information sections visible immediately after the invitation opens.
-  const targets=document.querySelectorAll('.landing-message, .venue-section, .recovery-copy, .recovery-card, .book-invitation, .place-panel, .pass-panel, .inv-ending');
+  const targets=document.querySelectorAll('.landing-message, .venue-section, .recovery-copy, .recovery-card, .place-panel, .pass-panel, .inv-ending');
   const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('motion-visible');observer.unobserve(entry.target)}}),{threshold:.08});
   targets.forEach((target,i)=>{target.classList.add('motion-reveal');target.style.setProperty('--motion-delay',(i%2)*120+'ms');observer.observe(target)});
- }
+  const book=document.querySelectorAll('.book-invitation')[0];
+  if(book){
+   const bookObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(!entry.isIntersecting)return;bookObserver.unobserve(book);setTimeout(()=>book.classList.add('book-open'),850)}),{threshold:.35,rootMargin:'0px 0px -4%'});
+   bookObserver.observe(book);
+  }
+ }else document.querySelectorAll('.book-invitation')[0]?.classList.add('book-open');
  // Decorative light is separate from content and never intercepts input.
  document.querySelectorAll('.landing-hero, .inv-hero, .opening').forEach(container=>{
   const layer=document.createElement('div');layer.className='ambient-lights';layer.setAttribute('aria-hidden','true');
