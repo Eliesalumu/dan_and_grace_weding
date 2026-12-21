@@ -44,7 +44,7 @@ test('le programme est révélé par une couverture unique qui s’ouvre latéra
  const html=fs.readFileSync('public/invitation.html','utf8'),css=fs.readFileSync('public/invitation-compact.css','utf8'),motion=fs.readFileSync('public/motion.js','utf8');
  assert.match(html,/class="book-invitation"/);assert.equal((html.match(/class="book-cover"/g)||[]).length,1);assert.ok(html.indexOf('id="programme"')<html.indexOf('class="book-cover"'));
  assert.doesNotMatch(html,/Deux rendez-vous/);assert.match(html,/Le programme<br><i>du grand jour\.<\/i>/);
- assert.match(css,/@keyframes book-cover-opening/);assert.match(css,/rotateY\(-176deg\)/);assert.doesNotMatch(css,/\.book-cover\{[^}]*rotateX/);assert.match(css,/book-cover-opening 2\.2s \.15s/);assert.match(motion,/intersectionRatio>=\.65/);assert.match(motion,/setTimeout\([^]*1400/);
+ assert.match(css,/@keyframes book-cover-opening/);assert.match(css,/rotateY\(-176deg\)/);assert.doesNotMatch(css,/\.book-cover\{[^}]*rotateX/);assert.match(css,/book-cover-opening 2\.2s \.15s/);assert.match(motion,/intersectionRatio>=bookThreshold/);assert.match(motion,/Math\.min\(\.65,Math\.max\(\.48/);assert.match(motion,/setTimeout\([^]*1400/);
 });
 
 test('sur mobile le portrait remplit l’écran et la carte garde des proportions d’invitation',()=>{
@@ -72,4 +72,11 @@ test('le livret reste plat et la table avec le siege dominent la carte de placem
  assert.match(css,/\.book-cover-front\{box-shadow:none\}/);
  assert.match(css,/\.place-values\{display:grid;grid-template-columns:minmax\(0,1\.2fr\) minmax\(150px,\.8fr\)/);
  assert.match(css,/\.place-values>div:last-child\{border-color:#2f3d32;background:#2f3d32;color:#fff\}/);
+});
+
+test('la tablette et le bureau conservent le programme vertical et lisible',()=>{
+ const css=fs.readFileSync('public/invitation-compact.css','utf8');
+ assert.match(css,/@media\(min-width:761px\)\{[^]*\.book-inside \.event-program-grid\{grid-template-columns:1fr;gap:14px;border:0\}/);
+ assert.match(css,/@media\(min-width:761px\) and \(max-width:1100px\)\{[^]*\.book-card-section\{padding:32px 12px 38px\}/);
+ assert.match(css,/\.book-page\.book-inside\.event-program\{min-height:720px;padding:38px 28px 30px\}/);
 });

@@ -69,3 +69,16 @@ test('le carrousel masque les fleches et les textes attendent la fin de l ouvert
  assert.match(css,/\.invitation-revealed \.inv-top\{animation:soft-appear \.9s \.15s both\}/);
  assert.match(css,/\.invitation-revealed \.inv-hero-copy>\*\{animation:words-rise \.95s/);
 });
+
+test('le seuil du livre s adapte aux ecrans tablette moins hauts',()=>{
+ const classes=new Set(),book={getBoundingClientRect:()=>({height:1200}),classList:{add:name=>classes.add(name),remove:name=>classes.delete(name),contains:name=>classes.has(name)}};
+ const observers=[],timers=[];
+ class Observer{constructor(callback,options){this.callback=callback;this.options=options;observers.push(this)}observe(){}unobserve(){}}
+ const document={querySelectorAll:selector=>selector==='.book-invitation'?[book]:[],addEventListener(){}};
+ const context={document,window:{IntersectionObserver:Observer,innerHeight:800},IntersectionObserver:Observer,matchMedia:()=>({matches:false}),setTimeout:(fn,delay)=>{timers.push({fn,delay});return timers.length},clearTimeout(){}};
+ vm.runInNewContext(fs.readFileSync('public/motion.js','utf8'),context);
+ const observer=observers.find(item=>Array.isArray(item.options.threshold));
+ assert.ok(observer);assert.ok(observer.options.threshold.includes(.48));
+ observer.callback([{target:book,isIntersecting:true,intersectionRatio:.47}]);assert.equal(timers.length,0);
+ observer.callback([{target:book,isIntersecting:true,intersectionRatio:.5}]);assert.equal(timers.length,1);assert.equal(timers[0].delay,1400);
+});

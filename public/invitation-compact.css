@@ -183,3 +183,31 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip}
 }
 @media(max-width:350px){.whatsapp-contact-copy{display:grid}.whatsapp-contact-copy small{display:none}.whatsapp-contact{padding:6px 6px 6px 10px}}
 @keyframes discover-finger{0%,100%{transform:translateY(-3px)}50%{transform:translateY(6px)}}
+
+/* Tablet and desktop keep the same readable program hierarchy as mobile. */
+@media(min-width:761px){
+ .book-inside .event-program-grid{grid-template-columns:1fr;gap:14px;border:0}
+ .book-inside .event-program-card,.book-inside .event-program-card.church{grid-template-columns:45px minmax(0,1fr);gap:16px;padding:20px 18px;border:1px solid #d8cbb9;border-left:4px solid #ad8a5d;background:#fffaf3}
+ .book-inside .event-program-card+.event-program-card{padding:20px 18px;border:1px solid #334138;border-left:4px solid #d6b984}
+ .book-inside .event-program-number{width:45px;height:45px;border:0;background:#ad8a5d;color:#fff;font-size:14px;opacity:1}
+ .book-inside .event-program-card.evening{background:#334138;color:#fff}
+ .book-inside .event-program-card.evening .event-program-number{background:#f2e4cf;color:#334138}
+ .book-inside .event-program-card.evening .event-program-label{color:#d9bd91}
+ .book-inside .event-program-card.evening .event-program-time,.book-inside .event-program-card.evening h3{color:#fff7ec}
+ .book-inside .event-program-card.evening p:not(.event-program-label):not(.event-program-time){color:#e3ddd3}
+ .book-inside .event-program-card.evening .event-program-link{color:#f0d6ad}
+}
+@media(min-width:761px) and (max-width:1100px){
+ .book-card-section{padding:32px 12px 38px}
+ .book-invitation{width:100%;perspective:2200px}
+ .book-page.book-inside.event-program{min-height:720px;padding:38px 28px 30px}
+ .book-inside .event-program-head{display:block;margin-bottom:22px}
+ .book-inside .event-program-head h2{font-size:clamp(37px,5vw,48px);margin-bottom:14px}
+ .book-inside .event-program-date{display:block;width:100%;max-width:none;padding:9px 12px;border-top:1px solid #cdbda5;border-bottom:1px solid #cdbda5;font-size:11px;font-weight:700;letter-spacing:.08em;text-align:center}
+ .book-inside .event-program-card,.book-inside .event-program-card.church{grid-template-columns:40px minmax(0,1fr);gap:12px;padding:17px 14px}
+ .book-inside .event-program-card+.event-program-card{padding:17px 14px}
+ .book-inside .event-program-number{width:40px;height:40px;font-size:12px}
+ .book-inside .event-program-card h3{font-size:clamp(20px,2.7vw,27px)}
+ .book-cover-face{padding:42px 28px}
+ .book-cover-front h2{font-size:clamp(44px,6vw,60px)}
+}

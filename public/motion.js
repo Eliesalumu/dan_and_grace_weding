@@ -10,12 +10,15 @@
   if(book){
    let bookTimer=0;
    const bookObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{
-    const ready=entry.isIntersecting&&entry.intersectionRatio>=.65;
+    const measuredHeight=book.getBoundingClientRect?book.getBoundingClientRect().height:0;
+    const viewportHeight=window.innerHeight||0;
+    const bookThreshold=measuredHeight&&viewportHeight?Math.min(.65,Math.max(.48,viewportHeight/measuredHeight*.62)):.65;
+    const ready=entry.isIntersecting&&entry.intersectionRatio>=bookThreshold;
     if(!entry.isIntersecting){if(bookTimer){clearTimeout(bookTimer);bookTimer=0}book.classList.remove('book-open');return}
     if(!ready){if(bookTimer){clearTimeout(bookTimer);bookTimer=0}return}
     if(bookTimer||book.classList.contains('book-open'))return;
     bookTimer=setTimeout(()=>{bookTimer=0;book.classList.add('book-open')},1400);
-   }),{threshold:[0,.65,.85],rootMargin:'0px 0px -8%'});
+   }),{threshold:[0,.48,.55,.65,.85],rootMargin:'0px 0px -8%'});
    bookObserver.observe(book);
   }
  }else document.querySelectorAll('.book-invitation')[0]?.classList.add('book-open');
