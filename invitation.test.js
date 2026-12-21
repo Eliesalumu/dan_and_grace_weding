@@ -2,6 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
+test('le contact commercial reste discret mais directement accessible sur WhatsApp',()=>{const html=fs.readFileSync('public/invitation.html','utf8');assert.match(html,/wa\.me\/243836269663/);assert.match(html,/\+243 836 269 663/);assert.match(html,/Élie Salumu/);assert.match(html,/Tous droits réservés/)});
 test('le lien personnel ouvre directement la carte et enregistre la réponse',async()=>{
  const elements=new Map();
  function element(){return {hidden:false,disabled:false,textContent:'',style:{},dataset:{},children:[],classList:{add(){},remove(){}},addEventListener(type,fn){this[type]=fn},append(child){this.children.push(child)},removeAttribute(){}}}
