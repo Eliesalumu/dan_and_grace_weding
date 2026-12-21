@@ -5,3 +5,4 @@
 .form-grid .refresh-places{margin:0 0 12px;padding:4px 0;border:0;background:none;color:#735b3e;text-decoration:underline;font-size:12px}
 .login-card .remember-login{display:flex;align-items:center;gap:10px;margin:13px 0 17px;cursor:pointer}.login-card .remember-login input{width:18px;height:18px;margin:0;padding:0;accent-color:#35483a}.login-card .remember-login span{font-weight:500}
 .created .whatsapp-primary{display:flex;width:100%;justify-content:center;margin:18px 0 22px;padding:16px;background:#245d3c;border-color:#245d3c;box-shadow:0 10px 24px #245d3c2b}.created .whatsapp-primary:before{content:'↗';font-size:17px}
+.settings-group-title{margin:28px 0 2px!important;padding:10px 0 7px;border-bottom:1px solid #d9cdbd;color:#876c49!important;font-size:10px!important;font-weight:700;letter-spacing:.14em}

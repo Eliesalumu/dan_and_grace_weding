@@ -56,7 +56,9 @@ if(!await getSetting('drink_orders_migrated_v1')){
  await db.exec('INSERT INTO drink_orders(guest_id,person,drink,served_at,ordered_at) SELECT guest_id,person,drink,served_at,updated_at FROM drink_choices');
  await setSetting('drink_orders_migrated_v1','1');
 }
-if (!await getSetting('event')) await setSetting('event', JSON.stringify({date:'2026-12-27T19:00:00+01:00',timeZone:'Africa/Kinshasa',venue:'Salle de fête Astrout Place',address:'N° 172, avenue de l’École, quartier Kinsuka Pêcheur',city:'Ngaliema, Kinshasa',reference:'Repère : station Brikin, en face de l’église Logos Rhema',addressNote:'',mapUrl:'https://www.google.com/maps/search/?api=1&query=Astrout%20Place%2C%20172%20avenue%20de%20l%27%C3%89cole%2C%20Kinsuka%20P%C3%AAcheur%2C%20Ngaliema%2C%20Kinshasa',dress:'À confirmer',message:'Notre bonheur est encore plus grand parce que vous en faites partie.'}));
+const officialEvent={date:'2026-12-27T20:00:00+01:00',timeZone:'Africa/Kinshasa',venue:'Salle de fête ASTROUT PLACE',address:'N° 172, avenue de l’École, quartier Kinsuka Pêcheur',city:'Commune de Ngaliema, Kinshasa',reference:'Station Brikin, en face de l’Église Logos Rhema',addressNote:'',mapUrl:'https://www.google.com/maps/search/?api=1&query=ASTROUT%20PLACE%2C%20172%20avenue%20de%20l%27%C3%89cole%2C%20Kinsuka%20P%C3%AAcheur%2C%20Ngaliema%2C%20Kinshasa',eveningEnd:'Jusqu’à l’aube',churchStart:'2026-12-27T08:30:00+01:00',churchEnd:'2026-12-27T11:30:00+01:00',churchVenue:'Église Cité-Béthel/Mazal',churchAddress:'27, avenue Eyale, quartier C.P.A. Mushie',churchCity:'Commune de Mont-Ngafula, Kinshasa',churchReference:'Route de Pompage-Mbudi, arrêt Cité-Béthel',churchMapUrl:'https://www.google.com/maps/search/?api=1&query=%C3%89glise%20Cit%C3%A9-B%C3%A9thel%20Mazal%2C%2027%20avenue%20Eyale%2C%20Mont-Ngafula%2C%20Kinshasa',dress:'Chic noir',gift:'En espèces',message:'Notre bonheur est encore plus grand parce que vous en faites partie.'};
+if (!await getSetting('event')) await setSetting('event',JSON.stringify(officialEvent));
+if(!await getSetting('official_program_2026_v1')){const previous=JSON.parse(await getSetting('event'));await setSetting('event',JSON.stringify({...previous,...officialEvent}));await setSetting('official_program_2026_v1','1')}
 if (!(await db.prepare('SELECT count(*) AS n FROM floor_tables').get()).n) {
  await db.prepare('INSERT INTO floor_tables VALUES(?,?,?,?,?)').run('Émeraude',8,30,48,'round');
  await db.prepare('INSERT INTO floor_tables VALUES(?,?,?,?,?)').run('Jasmin',8,70,48,'round');
@@ -406,9 +408,10 @@ const server = http.createServer(async (req,res)=>{
     const x=await body(req),date=clean(x.date,40);if(!Number.isFinite(Date.parse(date)))return send(res,400,{error:'Date invalide.'});
     const previous=JSON.parse(await getSetting('event'));
     const field=(key,max=100)=>x[key]===undefined?(previous[key]||''):clean(x[key],max);
-    const mapUrl=field('mapUrl',500);
-    if(mapUrl){try{if(new URL(mapUrl).protocol!=='https:')throw Error()}catch{return send(res,400,{error:'Le lien de carte doit être une adresse HTTPS valide.'})}}
-    const event={date,timeZone:'Africa/Kinshasa',venue:clean(x.venue),address:field('address',200),city:clean(x.city),reference:field('reference',200),addressNote:field('addressNote',400),mapUrl,dress:clean(x.dress),message:clean(x.message,500)};
+    const mapUrl=field('mapUrl',500),churchMapUrl=field('churchMapUrl',500),churchStart=field('churchStart',40),churchEnd=field('churchEnd',40);
+    for(const link of [mapUrl,churchMapUrl])if(link){try{if(new URL(link).protocol!=='https:')throw Error()}catch{return send(res,400,{error:'Les liens de carte doivent être des adresses HTTPS valides.'})}}
+    if((churchStart&&!Number.isFinite(Date.parse(churchStart)))||(churchEnd&&!Number.isFinite(Date.parse(churchEnd))))return send(res,400,{error:'Horaire de bénédiction invalide.'});
+    const event={date,timeZone:'Africa/Kinshasa',venue:clean(x.venue),address:field('address',200),city:clean(x.city),reference:field('reference',200),addressNote:field('addressNote',400),mapUrl,eveningEnd:field('eveningEnd',60),churchStart,churchEnd,churchVenue:field('churchVenue',120),churchAddress:field('churchAddress',200),churchCity:field('churchCity',120),churchReference:field('churchReference',200),churchMapUrl,dress:clean(x.dress),gift:field('gift',100),message:clean(x.message,500)};
     if(!event.venue||!event.city)return send(res,400,{error:'Lieu et ville obligatoires.'});
     await setSetting('event',JSON.stringify(event));await audit(role,'configuration','événement');return send(res,200,event);
    }

@@ -19,11 +19,12 @@ test('recette des parcours et des états d’erreur',async t=>{
   assert.equal((await call('/api/me',{headers:{Authorization:'Bearer invalide'}})).status,401);
   assert.equal((await call('/api/event',{headers:{Origin:'https://autre.example'}})).status,403);
   const event=await (await call('/api/event')).json();
-  assert.equal(event.date,'2026-12-27T19:00:00+01:00');
+  assert.equal(event.date,'2026-12-27T20:00:00+01:00');
   assert.equal(event.timeZone,'Africa/Kinshasa');
-  assert.equal(event.venue,'Salle de fête Astrout Place');
+  assert.equal(event.venue,'Salle de fête ASTROUT PLACE');
   assert.match(event.address,/172/);
   assert.match(event.reference,/Logos Rhema/);
+  assert.equal(event.churchStart,'2026-12-27T08:30:00+01:00');assert.equal(event.churchEnd,'2026-12-27T11:30:00+01:00');assert.match(event.churchVenue,/Cité-Béthel/);assert.equal(event.dress,'Chic noir');assert.equal(event.gift,'En espèces');
  });
  await t.test('connexions et séparation des rôles',async()=>{
   assert.equal((await call('/api/login',json('POST',{role:'admin',password:'incorrect'}))).status,401);
