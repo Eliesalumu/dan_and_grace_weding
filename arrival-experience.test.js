@@ -39,3 +39,10 @@ test('la nouvelle section de bienvenue précède les informations de l’invitat
  assert.match(html,/src="\/arrival-experience\.js" defer/);
  assert.match(css,/\.guest-arrived \.event-program,\.guest-arrived \.inv-card-section\{display:none\}/);
 });
+
+test('le programme est intégré dans un carton qui s’ouvre sans répéter le message',()=>{
+ const html=fs.readFileSync('public/invitation.html','utf8'),css=fs.readFileSync('public/invitation-compact.css','utf8'),motion=fs.readFileSync('public/motion.js','utf8');
+ assert.match(html,/class="folded-invitation"/);assert.ok(html.indexOf('Nous nous marions.')<html.indexOf('id="programme"'));
+ assert.doesNotMatch(html,/Deux rendez-vous/);assert.match(html,/Le programme<br><i>du grand jour\.<\/i>/);
+ assert.match(css,/rotateY\(-88deg\)/);assert.match(css,/rotateX\(-84deg\)/);assert.match(motion,/\.folded-invitation/);
+});
