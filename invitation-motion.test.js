@@ -61,3 +61,11 @@ test('les changements rapides du diaporama attendent la fin du fondu',async()=>{
  assert.equal(slides[1].classes.has('leaving'),false);
  assert.equal(slides[1].classes.has('slide-reset'),false);
 });
+
+test('le carrousel masque les fleches et les textes attendent la fin de l ouverture',()=>{
+ const css=fs.readFileSync('public/motion.css','utf8');
+ assert.match(css,/\.slide-prev,\.slide-next\{display:none\}/);
+ assert.match(css,/\.invitation-page:not\(\.invitation-revealed\) \.inv-hero-copy>\*\{opacity:0;transform:translateY\(28px\)\}/);
+ assert.match(css,/\.invitation-revealed \.inv-top,\.invitation-revealed \.slide-controls\{animation:soft-appear \.9s \.15s both\}/);
+ assert.match(css,/\.invitation-revealed \.inv-hero-copy>\*\{animation:words-rise \.95s/);
+});
