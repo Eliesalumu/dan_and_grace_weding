@@ -8,7 +8,13 @@
   targets.forEach((target,i)=>{target.classList.add('motion-reveal');target.style.setProperty('--motion-delay',(i%2)*120+'ms');observer.observe(target)});
   const book=document.querySelectorAll('.book-invitation')[0];
   if(book){
-   const bookObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(!entry.isIntersecting)return;bookObserver.unobserve(book);setTimeout(()=>book.classList.add('book-open'),850)}),{threshold:.35,rootMargin:'0px 0px -4%'});
+   let bookTimer=0;
+   const bookObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{
+    const ready=entry.isIntersecting&&entry.intersectionRatio>=.65;
+    if(!ready){if(bookTimer){clearTimeout(bookTimer);bookTimer=0}return}
+    if(bookTimer||book.classList.contains('book-open'))return;
+    bookTimer=setTimeout(()=>{bookTimer=0;book.classList.add('book-open');bookObserver.unobserve(book)},2600);
+   }),{threshold:[0,.65,.85],rootMargin:'0px 0px -8%'});
    bookObserver.observe(book);
   }
  }else document.querySelectorAll('.book-invitation')[0]?.classList.add('book-open');

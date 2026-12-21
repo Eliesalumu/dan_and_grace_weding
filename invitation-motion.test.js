@@ -18,6 +18,21 @@ test('la carte et la réponse restent visibles sans attendre le défilement',()=
  assert.ok(observed.includes(elements['.landing-message']));
 });
 
+test('le livre attend d’être vraiment visible et annule l’ouverture si on repart',()=>{
+ const classes=new Set(),book={classList:{add:name=>classes.add(name),contains:name=>classes.has(name)}};
+ const observers=[],timers=new Map();let timerId=0;
+ class Observer{constructor(callback,options){this.callback=callback;this.options=options;this.unobserved=false;observers.push(this)}observe(){}unobserve(){this.unobserved=true}}
+ const document={querySelectorAll(selector){return selector==='.book-invitation'?[book]:[]},addEventListener(){}};
+ const context={document,window:{IntersectionObserver:Observer},IntersectionObserver:Observer,matchMedia:()=>({matches:false}),setTimeout:(fn,delay)=>{const id=++timerId;timers.set(id,{fn,delay});return id},clearTimeout:id=>timers.delete(id)};
+ vm.runInNewContext(fs.readFileSync('public/motion.js','utf8'),context);
+ const observer=observers.find(item=>Array.isArray(item.options.threshold));assert.ok(observer);
+ observer.callback([{target:book,isIntersecting:true,intersectionRatio:.64}]);assert.equal(timers.size,0);
+ observer.callback([{target:book,isIntersecting:true,intersectionRatio:.7}]);assert.equal(timers.size,1);assert.equal([...timers.values()][0].delay,2600);assert.equal(classes.has('book-open'),false);
+ observer.callback([{target:book,isIntersecting:false,intersectionRatio:0}]);assert.equal(timers.size,0);
+ observer.callback([{target:book,isIntersecting:true,intersectionRatio:.8}]);const timer=[...timers.values()][0];timer.fn();
+ assert.equal(classes.has('book-open'),true);assert.equal(observer.unobserved,true);
+});
+
 test('les changements rapides du diaporama attendent la fin du fondu',async()=>{
  function el(initial=[]){
   const classes=new Set(initial);

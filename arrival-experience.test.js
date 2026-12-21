@@ -44,7 +44,7 @@ test('le programme est révélé par une couverture unique qui s’ouvre latéra
  const html=fs.readFileSync('public/invitation.html','utf8'),css=fs.readFileSync('public/invitation-compact.css','utf8'),motion=fs.readFileSync('public/motion.js','utf8');
  assert.match(html,/class="book-invitation"/);assert.equal((html.match(/class="book-cover"/g)||[]).length,1);assert.ok(html.indexOf('id="programme"')<html.indexOf('class="book-cover"'));
  assert.doesNotMatch(html,/Deux rendez-vous/);assert.match(html,/Le programme<br><i>du grand jour\.<\/i>/);
- assert.match(css,/@keyframes book-cover-opening/);assert.match(css,/rotateY\(-176deg\)/);assert.doesNotMatch(css,/\.book-cover\{[^}]*rotateX/);assert.match(motion,/threshold:\.35/);assert.match(motion,/setTimeout\([^]*850/);
+ assert.match(css,/@keyframes book-cover-opening/);assert.match(css,/rotateY\(-176deg\)/);assert.doesNotMatch(css,/\.book-cover\{[^}]*rotateX/);assert.match(motion,/intersectionRatio>=\.65/);assert.match(motion,/setTimeout\([^]*2600/);
 });
 
 test('sur mobile le portrait remplit l’écran et la carte garde des proportions d’invitation',()=>{
