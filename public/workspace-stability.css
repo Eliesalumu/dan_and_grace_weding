@@ -1,0 +1,43 @@
+html,body.workspace{width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip}
+.workspace main,.workspace .login-view,.workspace .app-view,.workspace .workspace-panel,.workspace .panel-head>*,.workspace .form-grid>*,.workspace .created,.workspace details,.workspace fieldset{min-width:0;max-width:100%}
+.workspace .app-view{width:100%}
+.workspace .tabs,.workspace .table-wrap{width:100%;max-width:100%;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}
+.workspace .tabs{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.workspace .table-wrap{overflow-x:auto;overflow-y:visible}
+.workspace input,.workspace select,.workspace textarea{max-width:100%}
+.workspace h1,.workspace h2,.workspace h3,.workspace p,.workspace td,.workspace label,.workspace strong,.workspace a{overflow-wrap:anywhere}
+
+@media(max-width:760px){
+ .workspace input:not([type="checkbox"]),.workspace select,.workspace textarea{font-size:16px!important}
+ .workspace input,.workspace select,.workspace textarea,.workspace button,.workspace a{touch-action:manipulation}
+ .workspace .table-wrap{overflow:visible}
+ .workspace .table-wrap table{display:block;width:100%;min-width:0}
+ .workspace .table-wrap thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+ .workspace .table-wrap tbody{display:grid;gap:12px;width:100%}
+ .workspace .table-wrap tr{display:block;width:100%;padding:14px 15px;border:1px solid #e1d9cd;background:#fff;box-shadow:0 7px 20px #4d40300d}
+ .workspace .table-wrap td{display:grid;grid-template-columns:82px minmax(0,1fr);gap:10px;width:100%;padding:7px 0;border:0;line-height:1.45}
+ .workspace .table-wrap td::before{color:#95836c;font-size:9px;font-weight:700;letter-spacing:.08em}
+ .workspace .table-wrap td:nth-child(1)::before{content:'INVITÉ'}
+ .workspace .table-wrap td:nth-child(2)::before{content:'RÉPONSE'}
+ .workspace .table-wrap td:nth-child(3)::before{content:'PLACEMENT'}
+ .workspace .table-wrap td:nth-child(4)::before{content:'ARRIVÉE'}
+ .workspace .table-wrap td:nth-child(5){display:flex;flex-wrap:wrap;gap:6px;padding-top:11px;border-top:1px solid #eee8df}
+ .workspace .table-wrap td:nth-child(5)::before{content:'ACTIONS';flex:0 0 82px;padding-top:4px}
+ .workspace .table-wrap td button{margin:0;padding:6px 8px;border:1px solid #d8ccba;border-radius:6px;background:#f8f4ed;text-decoration:none}
+ .workspace .arrival-actions .button{width:100%;min-width:0}
+ .workspace .drinks-list-head label{min-width:0}
+}
+
+@media(max-width:420px){
+ .workspace .header{gap:12px;padding-inline:16px}
+ .workspace .header-link{max-width:130px;text-align:right;font-size:9px;line-height:1.35}
+ .workspace .login-view{padding-inline:16px}
+ .workspace .app-view{padding:42px 12px 75px}
+ .workspace .login-card,.workspace .workspace-panel{padding:20px 16px}
+ .workspace .stats{gap:9px}
+ .workspace .stat{padding:17px 14px}
+ .workspace .stat strong{font-size:34px}
+ .workspace .tabs button{padding:14px 12px}
+ .workspace .drinks-inventory-item{grid-template-columns:auto minmax(0,1fr) 78px;gap:7px}
+ .workspace .drinks-inventory-item>input[type="number"]{padding-inline:6px}
+}
