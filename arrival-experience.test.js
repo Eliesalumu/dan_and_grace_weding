@@ -50,11 +50,22 @@ test('le programme est révélé par une couverture unique qui s’ouvre latéra
 test('sur mobile le portrait remplit l’écran et la carte garde des proportions d’invitation',()=>{
  const css=fs.readFileSync('public/invitation-compact.css','utf8');
  assert.match(css,/\.inv-hero\{height:100svh;min-height:100svh\}/);
- assert.match(css,/\.inv-hero \.discover\{position:absolute;left:0;right:72px;bottom:22px/);
+ assert.match(css,/\.inv-hero \.discover\{left:24px;right:auto;bottom:24px;[^}]*justify-content:center[^}]*font-size:0/);
+ assert.match(css,/\.inv-hero \.discover:before\{content:'👇'/);
  assert.match(css,/\.book-shell\{width:96%;margin:0 auto\}/);
  assert.match(css,/min-height:clamp\(500px,142vw,560px\)/);
  assert.match(css,/\.book-inside \.event-program-grid\{grid-template-columns:1fr 1fr\}/);
  assert.match(css,/\.inv-ending\{padding-bottom:0\}/);
  assert.match(css,/\.invitation-credit\{display:flex;min-height:54px;[^}]*padding:14px 70px 14px 10px[^}]*\}/);
- assert.match(css,/\.whatsapp-contact-copy\{display:none\}/);
+ assert.match(css,/\.whatsapp-contact-copy\{display:grid\}/);
+ assert.match(css,/\.whatsapp-contact-copy small\{display:block\}/);
+});
+
+test('le livret reste plat et la table avec le siege dominent la carte de placement',()=>{
+ const css=fs.readFileSync('public/invitation-compact.css','utf8');
+ assert.match(css,/\.book-card-section\{padding:36px 18px 28px;background:#f8f5ef\}/);
+ assert.match(css,/\.book-invitation\{filter:none\}/);
+ assert.match(css,/\.book-shell:before,\.book-shell:after\{display:none\}/);
+ assert.match(css,/\.place-values\{display:grid;grid-template-columns:minmax\(0,1\.2fr\) minmax\(150px,\.8fr\)/);
+ assert.match(css,/\.place-values>div:last-child\{border-color:#2f3d32;background:#2f3d32;color:#fff\}/);
 });

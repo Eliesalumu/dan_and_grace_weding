@@ -125,3 +125,41 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip}
  .invitation-credit{display:flex;min-height:54px;margin-top:20px;padding:14px 70px 14px 10px;color:#6f6457}
 }
 @keyframes discover-arrow{0%,100%{transform:translateY(-2px)}50%{transform:translateY(3px)}}
+
+/* Flat invitation card, prominent seating and clearer mobile actions. */
+.book-card-section{padding:36px 18px 28px;background:#f8f5ef}
+.book-invitation{filter:none}
+.book-shell:before,.book-shell:after{display:none}
+.book-page.book-inside.event-program{box-shadow:none}
+.book-cover-front{box-shadow:0 5px 14px #211a121f}
+.book-cover-back{box-shadow:none}
+.book-spine{left:-1px;width:3px;box-shadow:none}
+@keyframes book-cover-shadow{0%,10%{box-shadow:0 5px 14px #211a121f}48%{box-shadow:18px 16px 30px #211a1230}100%{box-shadow:0 2px 7px #211a1214}}
+
+.place-panel{background:#eee8de}
+.place-values{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(150px,.8fr);gap:10px;width:100%;margin:28px 0}
+.place-values>div{min-width:0;padding:20px 18px;border:1px solid #d5c7b4;background:#fffaf3}
+.place-values>div:last-child{border-color:#2f3d32;background:#2f3d32;color:#fff}
+.place-values span{display:block;font-size:9px;font-weight:700;letter-spacing:.19em;color:#8d7352}
+.place-values strong{display:block;margin-top:8px;color:#2b392f;font:500 clamp(36px,5vw,52px)/.95 var(--serif)}
+.place-values>div:last-child span{color:#d9c6a7}
+.place-values>div:last-child strong{color:#fff;font-size:clamp(42px,6vw,62px)}
+
+@media(max-width:760px){
+ .book-card-section{padding:0 4px 18px}
+ .book-invitation{filter:none}
+ .book-shell{width:96%;margin:0 auto}
+ .inv-hero .discover{left:24px;right:auto;bottom:24px;width:52px;min-height:52px;padding:0;justify-content:center;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;font-size:0}
+ .inv-hero .discover:before{content:'👇';display:block;font-size:30px;line-height:1;filter:drop-shadow(0 4px 8px #10161080);animation:discover-finger 1.55s ease-in-out infinite}
+ .inv-hero .discover span{display:none}
+ .place-panel{padding:46px 7%}
+ .place-values{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:24px 0}
+ .place-values>div{padding:17px 12px}
+ .place-values strong{font-size:clamp(30px,8vw,42px)}
+ .place-values>div:last-child strong{font-size:clamp(34px,9vw,48px)}
+ .whatsapp-contact{gap:9px;padding:6px 6px 6px 12px}
+ .whatsapp-contact-copy{display:grid}
+ .whatsapp-contact-copy small{display:block}
+}
+@media(max-width:350px){.whatsapp-contact-copy{display:grid}.whatsapp-contact-copy small{display:none}.whatsapp-contact{padding:6px 6px 6px 10px}}
+@keyframes discover-finger{0%,100%{transform:translateY(-3px)}50%{transform:translateY(6px)}}
