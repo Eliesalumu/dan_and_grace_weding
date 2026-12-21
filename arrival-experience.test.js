@@ -46,3 +46,15 @@ test('le programme est révélé par une couverture unique qui s’ouvre latéra
  assert.doesNotMatch(html,/Deux rendez-vous/);assert.match(html,/Le programme<br><i>du grand jour\.<\/i>/);
  assert.match(css,/@keyframes book-cover-opening/);assert.match(css,/rotateY\(-176deg\)/);assert.doesNotMatch(css,/\.book-cover\{[^}]*rotateX/);assert.match(motion,/threshold:\.35/);assert.match(motion,/setTimeout\([^]*850/);
 });
+
+test('sur mobile le portrait remplit l’écran et la carte garde des proportions d’invitation',()=>{
+ const css=fs.readFileSync('public/invitation-compact.css','utf8');
+ assert.match(css,/\.inv-hero\{height:100svh;min-height:100svh\}/);
+ assert.match(css,/\.inv-hero \.discover\{position:absolute;left:0;right:72px;bottom:22px/);
+ assert.match(css,/\.book-shell\{width:96%;margin:0 auto\}/);
+ assert.match(css,/min-height:clamp\(500px,142vw,560px\)/);
+ assert.match(css,/\.book-inside \.event-program-grid\{grid-template-columns:1fr 1fr\}/);
+ assert.match(css,/\.inv-ending\{padding-bottom:0\}/);
+ assert.match(css,/\.invitation-credit\{display:flex;min-height:54px;[^}]*padding:14px 70px 14px 10px[^}]*\}/);
+ assert.match(css,/\.whatsapp-contact-copy\{display:none\}/);
+});
