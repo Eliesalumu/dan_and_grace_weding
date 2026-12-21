@@ -32,8 +32,10 @@ test('l’accueil remplace les rappels avant arrivée sans perdre la place ni le
 
 test('la nouvelle section de bienvenue précède les informations de l’invitation',()=>{
  const html=fs.readFileSync('public/invitation.html','utf8');
+ const css=fs.readFileSync('public/invitation-compact.css','utf8');
  assert.ok(html.indexOf('id="arrival-welcome"')<html.indexOf('class="inv-information"'));
  assert.ok(html.indexOf('id="personal-details-wrapper"')<html.indexOf('class="personal-details"'));
  assert.match(html,/<details id="personal-details-wrapper"[^>]* open>/);
  assert.match(html,/src="\/arrival-experience\.js" defer/);
+ assert.match(css,/\.guest-arrived \.event-program,\.guest-arrived \.inv-card-section\{display:none\}/);
 });

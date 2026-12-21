@@ -18,6 +18,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip}
 .response-status{margin:14px 0 0}
 .personal-details-wrapper{grid-column:2;min-width:0}
 .personal-details-wrapper>summary{display:none}
+.guest-arrived .event-program,.guest-arrived .inv-card-section{display:none}
 .guest-arrived .personal-details-wrapper>summary{display:block;padding:18px 25px;margin:0;border:0;background:#ece5da;color:#685840;font-size:12px;font-weight:600;cursor:pointer}
 .guest-arrived .personal-details-wrapper>summary::marker{color:#a58962}
 .guest-arrived .personal-details-wrapper>summary::after{content:'+';float:right;color:#9a7d58;font-size:17px;line-height:1}
