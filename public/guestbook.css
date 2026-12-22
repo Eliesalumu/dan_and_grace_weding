@@ -19,3 +19,5 @@
 .guestbook-access-control{padding:18px;margin:20px 0;background:#f7f2e9;border:1px solid #e5dac9}.guestbook-access-control p{margin:0 0 12px}.guestbook-access-control small{display:block;margin-top:10px;color:#766a5b;line-height:1.5}
 
 #rsvp-prompt>p:not(.eyebrow):not(.response-status){color:#756e64;line-height:1.7;margin:8px auto}
+
+.guestbook-invitation{max-width:620px;padding:28px;border:2px solid #bba178;border-radius:16px;background:#f5ecdb;box-shadow:0 12px 35px #443b2a20}.guestbook-invitation h3{font-size:36px}.guestbook-invitation details summary{display:flex;justify-content:center;width:100%;min-height:54px;background:#344d3b;color:white;border:0;border-radius:7px;font-size:14px;font-weight:700}.arrival-note a{display:inline-block;padding:8px 12px;background:#344d3b;color:white;border-radius:5px;font-weight:700}

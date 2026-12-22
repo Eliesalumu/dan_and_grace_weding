@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s);
 const api=async(url,options={})=>{const response=await fetch(url,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const data=await response.json();if(!response.ok){const error=new Error(data.error||'Une erreur est survenue.');error.data=data;error.status=response.status;throw error}return data};
-let role='',guests=[],stream,scanning=false;
+let role='',guests=[],stream,scanning=false,visitData={siteViews:0,visits:[]};
 let scanGeneration=0,pendingPass='';
 if(location.hash.startsWith('#pass=')){
  try{pendingPass=new URLSearchParams(location.hash.slice(1)).get('pass')||'';if(pendingPass)sessionStorage.setItem('wedding-pass-to-check',pendingPass)}catch{}
@@ -38,15 +38,16 @@ function node(tag,text,cls){const el=document.createElement(tag);el.textContent=
 function action(label,fn){const b=node('button',label);b.type='button';b.addEventListener('click',fn);return b}
 function showMessage(text){$('#guest-message').textContent=text}
 async function refresh(){
- guests=await api('/api/staff/guests');renderStats();renderGuests();
+ guests=await api('/api/staff/guests');if(role==='admin'){try{visitData=await api('/api/admin/visits')}catch{visitData={siteViews:0,visits:[]}}}renderStats();renderGuests();
 }
 function renderStats(){const count=items=>items.reduce((n,g)=>n+(g.guestCount||1),0);const values=[['PERSONNES',count(guests)],['CONFIRMÉES',count(guests.filter(g=>g.rsvp==='confirmed'))],['ARRIVÉES',count(guests.filter(g=>g.arrivedAt))],['INSTALLÉES',count(guests.filter(g=>g.seatedAt))],['SANS TABLE',count(guests.filter(g=>!g.table))]];const container=$('#stats');container.replaceChildren();values.forEach(([label,value])=>{const card=node('div','','stat');card.append(node('span',label),node('strong',String(value)));container.append(card)})}
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function renderGuests(){
  const q=norm($('#search').value.trim());const tbody=$('#guest-rows');tbody.replaceChildren();
- const filtered=guests.filter(g=>norm(guestName(g)).includes(q));
+ const filter=$('#guest-filter').value,visits=new Map(visitData.visits.map(v=>[v.guest_id,v]));const filtered=guests.filter(g=>{const v=visits.get(g.id);return norm(guestName(g)).includes(q)&&(filter==='all'||(['confirmed','pending','declined'].includes(filter)&&g.rsvp===filter)||(filter==='viewed'&&v?.views)||(filter==='opened'&&v?.opens)||(filter==='unviewed'&&!v?.views))});$('#visit-summary').textContent=role==='admin'?visitData.siteViews+' visites de la page d’accueil · '+visitData.visits.filter(v=>v.views).length+' invitations consultées · '+visitData.visits.filter(v=>v.opens).length+' invitations ouvertes · '+filtered.length+' invitation(s) affichée(s)':'';
  filtered.forEach(g=>{
   const seats=g.partnerName?g.seat+' & '+(g.partnerSeat||'—'):g.seat;const tr=document.createElement('tr');tr.append(node('td',guestName(g)+(g.partnerName?' · 2 personnes':'')),node('td',g.revoked?'Révoqué':({pending:'En attente',confirmed:'Confirmé',declined:'Décliné'}[g.rsvp])),node('td',g.table?g.table+' · siège'+(g.partnerName?'s ':' ')+seats+(g.seatedAt?' · Installé(e)':''):'Sans place attribuée'),node('td',g.arrivedAt?new Date(g.arrivedAt).toLocaleString('fr-FR'):'Pas encore arrivé'));
+  if(role==='admin'){const v=visits.get(g.id),note=document.createElement('small');note.className='guest-visit';note.textContent=v?.views?'Consultée '+v.views+' fois'+(v.opens?' · ouverte '+v.opens+' fois':'')+' · dernière visite '+new Date(v.last_view).toLocaleString('fr-FR'):'Invitation non consultée';tr.firstChild.append(note)}
   const td=document.createElement('td');
   if(!g.revoked&&!g.arrivedAt)td.append(action('Confirmer l’arrivée',()=>checkin(g)));
   if(!g.revoked&&g.arrivedAt)td.append(action('Voir l’accueil',()=>showArrivalResult(g,true)));
@@ -59,7 +60,7 @@ function renderGuests(){
   }tr.append(td);tbody.append(tr)
  });if(!filtered.length){const tr=document.createElement('tr'),td=node('td','Aucun invité trouvé.');td.colSpan=5;tr.append(td);tbody.append(tr)}
 }
-$('#search').addEventListener('input',renderGuests);
+$('#search').addEventListener('input',renderGuests);$('#guest-filter').addEventListener('change',renderGuests);
 let arrivalGuest=null;
 function showArrivalResult(g,alreadyArrived=false){
  arrivalGuest=g;$('#arrival-result').hidden=false;$('#arrival-result').classList.remove('arrival-error');

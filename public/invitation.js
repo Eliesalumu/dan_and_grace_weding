@@ -5,13 +5,14 @@ if(location.hash.startsWith('#invitation=')||(/^\/i\//.test(location.pathname)&&
 }
 const api=async(url,options={})=>{const token=sessionStorage.getItem('wedding-invitation');const response=await fetch(url,{...options,headers:{'Content-Type':'application/json',Authorization:'Bearer '+(token||''),...(options.headers||{})}});const data=await response.json();if(!response.ok)throw Error(data.error||'Une erreur est survenue.');return data};
 let eventData;
+const trackVisit=kind=>api('/api/visit',{method:'POST',body:JSON.stringify({kind})}).catch(()=>{});
 let openingStarted=false;
 let doorSoundPrimed=false;
 function playDoorSound(){
  try{const sound=$('#door-sound');sound.loop=false;sound.currentTime=0;sound.muted=false;sound.volume=.55;if(sound.paused){const playback=sound.play();if(playback&&typeof playback.catch==='function')playback.catch(()=>{})}}catch{}
 }
 function openInvitation(immediate=false){
- if(openingStarted)return;openingStarted=true;
+ if(openingStarted)return;openingStarted=true;trackVisit('open');
  const opening=$('#opening');opening.classList.add('opened');$('#open-envelope').disabled=true;
  const finish=()=>{try{const sound=$('#door-sound');sound.loop=false;sound.muted=false;sound.pause();sound.currentTime=0;doorSoundPrimed=false}catch{}opening.hidden=true;$('#invitation').inert=false;document.body.classList.remove('opening-active');document.body.classList.add('invitation-revealed')};
  if(immediate)finish();else setTimeout(finish,2400);
@@ -44,7 +45,7 @@ opener.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventD
 const statusText=status=>({pending:'Votre réponse est en attente.',confirmed:'Votre présence est confirmée. Nous avons hâte de vous retrouver !',declined:'Votre réponse a bien été enregistrée.'}[status]);
 async function initialize(){
  try{
-  const data=await api('/api/me'),g=data.guest;eventData=data.event;
+  const data=await api('/api/me'),g=data.guest;eventData=data.event;trackVisit('view');
   const firstname=g.name.trim().split(' ')[0],recipient=g.displayName||g.name,personalName=(g.title||g.partnerName)?recipient:firstname;$('#opening-greeting').textContent=g.partnerName?recipient+', vous êtes invités à partager notre bonheur.':g.title?recipient+', '+(g.title==='mme'?'vous êtes invitée':'vous êtes invité')+' à partager notre bonheur.':firstname+', cette invitation est pour vous.';$('#guest-first').textContent=personalName+'.';if(g.title||g.partnerName)$('#guest-first').classList.add('full-recipient');$('#guest-message').textContent=eventData.message;$('#pass-name').textContent=recipient;
   const day=value=>value&&Number.isFinite(Date.parse(value))?new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Kinshasa'}).format(new Date(value)):'',time=value=>value&&Number.isFinite(Date.parse(value))?new Intl.DateTimeFormat('fr-FR',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Africa/Kinshasa'}).format(new Date(value)).replace(':','h'):'';
   $('#program-date').textContent=day(eventData.date);$('#church-time').textContent=[time(eventData.churchStart),time(eventData.churchEnd)].filter(Boolean).join(' — ');$('#church-place').textContent=eventData.churchVenue||'';$('#church-address').textContent=eventData.churchAddress||'';$('#church-city').textContent=eventData.churchCity||'';$('#church-reference').textContent=eventData.churchReference||'';$('#evening-time').textContent=[time(eventData.date),eventData.eveningEnd].filter(Boolean).join(' — ');$('#evening-program-place').textContent=eventData.venue||'';
@@ -58,7 +59,7 @@ async function initialize(){
   document.dispatchEvent(new CustomEvent('wedding:guest',{detail:g}));
   $('#invitation').hidden=false;$('#open-envelope').disabled=false;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)openInvitation(true);
-  try{const pass=await api('/api/pass');$('#qr').src=pass.image;$('#download-pass').href=pass.image}catch{$('#download-pass').textContent='Pass indisponible pour le moment.';$('#download-pass').removeAttribute('href')}
+  try{const pass=await api('/api/pass');$('#qr').src=pass.image;$('#download-pass').addEventListener('click',async event=>{event.preventDefault();const link=event.currentTarget;link.textContent='Préparation du pass…';try{const response=await fetch('/api/pass.pdf',{headers:{Authorization:'Bearer '+(sessionStorage.getItem('wedding-invitation')||'')}});if(!response.ok)throw Error();const url=URL.createObjectURL(await response.blob()),a=document.createElement('a');a.href=url;a.download='pass-daniel-grace.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}catch{link.textContent='Téléchargement impossible, réessayer';return}link.textContent='TÉLÉCHARGER MON PASS PDF ↓'})}catch{$('#download-pass').textContent='Pass indisponible pour le moment.';$('#download-pass').removeAttribute('href')}
   try{const plan=await api('/api/floorplan'),map=$('#guest-plan');plan.tables.forEach(t=>{const el=document.createElement('span');el.className='floor-table '+(t.shape==='rectangle'?'rectangle ':'')+(t.name===plan.myTable?'mine':'');el.style.left=t.x+'%';el.style.top=t.y+'%';el.textContent=t.name;map.append(el)})}catch{$('#plan-label').textContent='Le plan est indisponible pour le moment.'}
  }catch{sessionStorage.removeItem('wedding-invitation');$('#opening-content').hidden=true;$('#opening-error').hidden=false}
 }

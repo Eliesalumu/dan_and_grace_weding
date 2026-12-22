@@ -1,3 +1,4 @@
+fetch('/api/visit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'site'})}).catch(()=>{});
 if(location.hash.startsWith('#invitation='))location.replace('/invitation.html'+location.hash);
 const form=document.querySelector('#recovery');
 form.addEventListener('submit',async e=>{
