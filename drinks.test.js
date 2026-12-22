@@ -35,8 +35,8 @@ test('du scan au service : commandes répétées, délai, eau libre et suivi',as
  assert.equal((await call('/api/staff/drinks/served','POST',{id,person:'primary',orderId:castelOrder.id,served:true},staff)).status,200);
  response=await call('/api/drinks','PUT',{person:'primary',drink:'Neuf'},guest);assert.equal(response.status,429);const limited=await response.json();assert.ok(limited.retryAfterMs>0);assert.ok(limited.nextOrderAt);
  assert.equal((await call('/api/drinks','PUT',{person:'primary',drink:'Eau'},guest)).status,200);
- assert.equal((await call('/api/drinks','PUT',{person:'primary',drink:'Eau Vive'},guest)).status,200);
- state=await (await call('/api/drinks','GET',null,guest)).json();assert.equal(state.people[0].drink,'Eau Vive');assert.equal(state.people[0].orders.length,4);assert.ok(state.people[0].orders[0].servedAt);assert.equal(state.people[0].orders[1].servedAt,null);
+ assert.equal((await call('/api/drinks','PUT',{person:'primary',drink:'Eau'},guest)).status,200);
+ state=await (await call('/api/drinks','GET',null,guest)).json();assert.equal(state.people[0].drink,'Eau');assert.equal(state.people[0].orders.length,4);assert.ok(state.people[0].orders[0].servedAt);assert.equal(state.people[0].orders[1].servedAt,null);
  assert.equal((await call('/api/staff/drinks/served','POST',{id,person:'primary',orderId:999999,served:true},staff)).status,409);
  assert.equal((await call('/api/staff/drinks','PUT',{id,person:'partner',drink:'Jus de mangue'},staff)).status,200);
  state=await (await call('/api/staff/drinks','GET',null,staff)).json();people=state.people.filter(p=>p.id===id);assert.deepEqual(people.map(p=>p.orders.length),[4,3]);assert.equal(people[1].orders.at(-1).drink,'Jus de mangue');

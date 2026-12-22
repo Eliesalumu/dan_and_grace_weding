@@ -48,9 +48,10 @@
     const count=ordersOf(person).length,button=document.createElement('button');button.type='button';button.className='drink-person';button.textContent=person.name+' seulement'+(count?' · '+count:'');button.disabled=busy;button.setAttribute('aria-pressed',String(person.person===active));button.addEventListener('click',()=>{active=person.person;otherForm.hidden=true;confirmation.hidden=true;status.textContent='';render()});people.append(button);
    });
   }
-  const popular=['Castel','Primus','Maltina','Eau','Mützig Lager','Turbo King','Heineken','Guinness','Eau Vive','Cristal'],popularRank=new Map(popular.map((label,index)=>[label,index]));
-  ['Populaires',...new Set(data.menu.map(item=>item.category)),'Tout'].forEach(name=>{
-   const button=document.createElement('button');button.type='button';button.className='drink-category';button.textContent=name;button.setAttribute('aria-pressed',String(category===name));button.addEventListener('click',()=>{category=name;search.value='';render()});categories.append(button);
+  const popular=['Eau','Castel','Coca-Cola','Maltina','Primus','Fanta','Doppel Energy Malt','Mützig Lager','Sprite','XXL Energy','Turbo King','Top Orange','Energy Malt'],popularRank=new Map(popular.map((label,index)=>[label,index]));
+  const categoryOrder=['Eau et jus','Bières','Sucrés','Malts','Vins'],categoryLabels={'Eau et jus':'Eau & jus'};
+  ['Populaires',...categoryOrder.filter(name=>data.menu.some(item=>item.category===name)),'Tout'].forEach(name=>{
+   const button=document.createElement('button');button.type='button';button.className='drink-category';button.textContent=categoryLabels[name]||name;button.setAttribute('aria-pressed',String(category===name));button.addEventListener('click',()=>{category=name;search.value='';render()});categories.append(button);
   });
   const term=search.value.trim().toLocaleLowerCase('fr');
 const visible=data.menu.filter(item=>term?item.label.toLocaleLowerCase('fr').includes(term):(category==='Tout'||(category==='Populaires'?popularRank.has(item.label):item.category===category))).sort((first,second)=>category==='Populaires'&&!term?Number(first.available===false)-Number(second.available===false)||popularRank.get(first.label)-popularRank.get(second.label):0);
