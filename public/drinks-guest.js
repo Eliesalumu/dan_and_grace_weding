@@ -48,12 +48,12 @@
     const count=ordersOf(person).length,button=document.createElement('button');button.type='button';button.className='drink-person';button.textContent=person.name+' seulement'+(count?' · '+count:'');button.disabled=busy;button.setAttribute('aria-pressed',String(person.person===active));button.addEventListener('click',()=>{active=person.person;otherForm.hidden=true;confirmation.hidden=true;status.textContent='';render()});people.append(button);
    });
   }
-  const popular=['Castel','Neuf','Primus','Maltina','Eau','Coca-Cola','Fanta','Sprite','Jus de fruits'];
+  const popular=['Castel','Primus','Maltina','Eau','Mützig Lager','Turbo King','Heineken','Guinness','Eau Vive','Cristal'],popularRank=new Map(popular.map((label,index)=>[label,index]));
   ['Populaires',...new Set(data.menu.map(item=>item.category)),'Tout'].forEach(name=>{
    const button=document.createElement('button');button.type='button';button.className='drink-category';button.textContent=name;button.setAttribute('aria-pressed',String(category===name));button.addEventListener('click',()=>{category=name;search.value='';render()});categories.append(button);
   });
   const term=search.value.trim().toLocaleLowerCase('fr');
-  const visible=data.menu.filter(item=>term?item.label.toLocaleLowerCase('fr').includes(term):(category==='Tout'||(category==='Populaires'?popular.includes(item.label):item.category===category)));
+const visible=data.menu.filter(item=>term?item.label.toLocaleLowerCase('fr').includes(term):(category==='Tout'||(category==='Populaires'?popularRank.has(item.label):item.category===category))).sort((first,second)=>category==='Populaires'&&!term?Number(first.available===false)-Number(second.available===false)||popularRank.get(first.label)-popularRank.get(second.label):0);
   visible.forEach(item=>{
    const button=document.createElement('button');button.type='button';button.className='drink-option'+(item.available===false?' is-unavailable':'');button.disabled=busy||item.available===false;button.setAttribute('aria-pressed',String(selectedLatest?.drink===item.label));
    const art=visual(item),copy=document.createElement('span');copy.className='drink-option-copy';const label=document.createElement('strong');label.textContent=item.label;const categoryLabel=document.createElement('small');categoryLabel.textContent=item.available===false?'Épuisée · faites un autre choix':item.isWater?'Disponible à tout moment':item.category;copy.append(label,categoryLabel);
