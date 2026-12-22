@@ -1,6 +1,6 @@
 (() => {
  const $=s=>document.querySelector(s),welcome=$('#arrival-welcome'),picker=$('.drink-picker'),people=$('#drink-people'),options=$('#drink-options'),loading=$('#drink-loading'),status=$('#drink-status'),otherForm=$('#drink-other-form'),other=$('#drink-other'),search=$('#drink-search'),categories=$('#drink-categories'),selection=$('#drink-selection'),selectionSummary=$('#drink-selection-summary'),confirmation=$('#drink-confirmation'),confirmationArt=$('#drink-confirmation-art'),confirmationCopy=$('#drink-confirmation-copy');
- let arrived=false,data=null,active='primary',busy=false,syncing=false,generation=0,category='Populaires',expanded=false,previewObserver=null,previewTimers=[],previewArmed=true,previewInView=false;
+ let arrived=false,data=null,active='primary',busy=false,syncing=false,generation=0,category='Populaires',expanded=false,previewObserver=null,previewTimers=[],previewFrame=0,previewRun=0,previewArmed=true,previewInView=false;
  const beacon=document.createElement('div');beacon.className='drink-order-beacon';beacon.innerHTML='<span class="drink-order-beacon-step" aria-hidden="true">ICI</span><div><p class="eyebrow">COMMANDE À TABLE</p><h3>Commandez vos boissons ici</h3><p>Pas besoin d’appeler le protocole : votre choix arrive directement à notre équipe.</p></div><span class="drink-order-beacon-arrow" aria-hidden="true">↓</span>';picker.prepend(beacon);
  const request=async(method='GET',body)=>{
   const response=await fetch('/api/drinks',{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+(sessionStorage.getItem('wedding-invitation')||'')},...(body?{body:JSON.stringify(body)}:{})});
@@ -15,12 +15,13 @@
  const latestOf=person=>ordersOf(person).at(-1)||null;
  const isWaterLabel=value=>/^(eau(?:\s+.+)?|cristal)$/i.test(String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim());
  const waitText=nextOrderAt=>{const seconds=Math.max(1,Math.ceil((new Date(nextOrderAt).getTime()-Date.now())/1000));return seconds>60?'Patientez encore '+Math.ceil(seconds/60)+' min avant une autre boisson. L’eau reste disponible.':'Patientez encore '+seconds+' s avant une autre boisson. L’eau reste disponible.'};
- const stopPreviewCue=(reset=false)=>{if(typeof clearTimeout==='function')previewTimers.forEach(clearTimeout);previewTimers=[];if(reset&&typeof options.scrollTo==='function')options.scrollTo({left:0,behavior:'auto'})};
+ const stopPreviewCue=(reset=false)=>{previewRun++;if(typeof clearTimeout==='function')previewTimers.forEach(clearTimeout);previewTimers=[];if(previewFrame&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(previewFrame);previewFrame=0;if(reset&&typeof options.scrollTo==='function')options.scrollTo({left:0,behavior:'auto'})};
+ const animatePreview=(target,duration,run,done)=>{const from=options.scrollLeft,change=target-from;let started=0;const step=time=>{if(run!==previewRun)return;if(!started)started=time;const progress=Math.min(1,(time-started)/duration),eased=-(Math.cos(Math.PI*progress)-1)/2;options.scrollLeft=from+change*eased;if(progress<1)previewFrame=requestAnimationFrame(step);else{previewFrame=0;if(done)done()}};previewFrame=requestAnimationFrame(step)};
  const runPreviewCue=()=>{
   if(expanded||!previewArmed||typeof options.scrollTo!=='function')return;
   if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches){previewArmed=false;return}
-  const distance=options.scrollWidth-options.clientWidth;if(distance<40)return;previewArmed=false;stopPreviewCue(true);
-  previewTimers=[setTimeout(()=>options.scrollTo({left:distance,behavior:'smooth'}),350),setTimeout(()=>options.scrollTo({left:0,behavior:'smooth'}),2400)];
+  const distance=options.scrollWidth-options.clientWidth;if(distance<40)return;previewArmed=false;stopPreviewCue(true);const run=previewRun,outDuration=Math.min(6500,Math.max(4200,distance*4.5)),backDuration=Math.min(5000,Math.max(3200,distance*3.4));
+  previewTimers.push(setTimeout(()=>animatePreview(distance,outDuration,run,()=>previewTimers.push(setTimeout(()=>animatePreview(0,backDuration,run),550))),500));
  };
  const cuePreview=()=>{
   if(previewObserver||typeof options.scrollTo!=='function')return;

@@ -12,7 +12,7 @@ test('le message de soif apparaît seulement dans la confirmation',()=>{
 
 test('l’aperçu des boissons forme un rail tactile et les catégories restent évidentes',()=>{
  const css=fs.readFileSync('public/drinks.css','utf8'),script=fs.readFileSync('public/drinks-guest.js','utf8');
- assert.match(css,/scroll-snap-type:x mandatory/);assert.match(css,/touch-action:pan-x/);assert.match(css,/GLISSEZ LES BOUTEILLES/);assert.match(css,/OUVRIR LA CARTE/);assert.match(css,/CHOISISSEZ UNE CATÉGORIE/);assert.match(script,/IntersectionObserver/);assert.match(script,/scrollWidth-options\.clientWidth/);assert.match(script,/Voir toutes les boissons/);
+ assert.match(css,/scroll-snap-type:x proximity/);assert.match(css,/touch-action:auto/);assert.match(css,/-webkit-overflow-scrolling:touch/);assert.match(css,/GLISSEZ LES BOUTEILLES/);assert.match(css,/OUVRIR LA CARTE/);assert.match(css,/CHOISISSEZ UNE CATÉGORIE/);assert.match(script,/IntersectionObserver/);assert.match(script,/scrollWidth-options\.clientWidth/);assert.match(script,/requestAnimationFrame/);assert.match(script,/Voir toutes les boissons/);
 });
 
 test('le choix apparaît après le scan et reste distinct pour les deux invités',async()=>{
