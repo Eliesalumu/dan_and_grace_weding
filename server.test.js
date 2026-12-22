@@ -24,9 +24,9 @@ test('parcours invité, administration et contrôle des conflits',async()=>{
  assert.match((await (await call('/api/pass',{headers:guestHeaders})).json()).image,/^data:image\/png;base64,/);
  const login=await call('/api/login',json('POST',{role:'admin',password:'admin-demo'}));
  assert.equal(login.status,200);assert.match(login.headers.get('set-cookie'),/Max-Age=28800/);const cookie=login.headers.get('set-cookie').split(';')[0], auth={Cookie:cookie};
- const created=await call('/api/admin/guests',json('POST',{name:'Camille Exemple',table:'Jasmin',seat:2},auth));
+ const created=await call('/api/admin/guests',json('POST',{name:'Camille Exemple',table:'France',seat:2},auth));
  assert.equal(created.status,409);
- const success=await call('/api/admin/guests',json('POST',{name:'Camille Exemple',table:'Jasmin',seat:3},auth));
+ const success=await call('/api/admin/guests',json('POST',{name:'Camille Exemple',table:'France',seat:3},auth));
  assert.equal(success.status,201);const newGuest=await success.json();
  assert.equal((await call('/api/me',{headers:{Authorization:'Bearer '+newGuest.token}})).status,200);
  const invitationHeaders={Authorization:'Bearer '+newGuest.token};
@@ -46,7 +46,7 @@ test('parcours invité, administration et contrôle des conflits',async()=>{
  assert.equal(resolution.status,200);
  const resolved=await resolution.json();
  assert.equal(resolved.id,newGuest.guest.id);
- assert.equal(resolved.table,'Jasmin');
+ assert.equal(resolved.table,'France');
  assert.equal(resolved.seat,3);
  assert.equal(resolved.rsvp,'confirmed');
  assert.equal(resolved.arrivedAt,null);
@@ -66,7 +66,8 @@ test('parcours invité, administration et contrôle des conflits',async()=>{
  assert.equal((await call('/api/recover',json('POST',{name:'Exemple Élie',code:'AMOUR2027'}))).status,200);
  assert.equal((await call('/api/me',{headers:guestHeaders})).status,401);
  const tables=await (await call('/api/admin/tables',{headers:auth})).json();
- const jasmin=tables.find(t=>t.name==='Jasmin');
- assert.equal((await call('/api/admin/tables',json('PUT',{...jasmin,capacity:1},auth))).status,409);
- assert.equal((await call('/api/admin/guests',json('POST',{name:'Autre Exemple',table:'Jasmin',seat:9},auth))).status,400);
+ assert.equal(tables.length,31);assert.ok(tables.every(table=>table.capacity===10));assert.ok(tables.some(table=>table.name==='RDC'));assert.ok(tables.some(table=>table.name==='Hollande'));
+ const france=tables.find(t=>t.name==='France');
+ assert.equal((await call('/api/admin/tables',json('PUT',{...france,capacity:1},auth))).status,409);
+ assert.equal((await call('/api/admin/guests',json('POST',{name:'Autre Exemple',table:'France',seat:11},auth))).status,400);
 });

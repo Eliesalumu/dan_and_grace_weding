@@ -21,3 +21,4 @@ test('le formulaire propose uniquement les places libres et les tables non plein
  $('#create-table').value='__none__';$('#create-table').change();assert.equal($('#create-seat').disabled,true);
  fail=true;await context.load();assert.equal($('#create-submit').disabled,true);assert.match($('#create-table-hint').textContent,/Impossible/);
 });
+test('le plan propose des actions visibles pour modifier et supprimer chaque table',()=>{const source=fs.readFileSync('public/workspace.js','utf8'),css=fs.readFileSync('public/plan.css','utf8');assert.match(source,/action\('Modifier'/);assert.match(source,/action\('Supprimer'/);assert.match(source,/method:'DELETE'/);assert.match(source,/newName/);assert.match(css,/\.table-manager-card/);assert.match(css,/\.table-delete/)})

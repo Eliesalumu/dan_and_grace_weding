@@ -28,4 +28,7 @@ test('les places disponibles refl\u00e8tent les attributions, suppressions et co
  assert.equal((await call('/api/admin/tables',json('POST',{name:'Duo',capacity:3},admin))).status,201);
  response=await call('/api/admin/guests',json('POST',{name:'Jean',title:'mr',invitationType:'couple',partnerName:'Jeanne',partnerTitle:'mme',table:'Duo',seat:1},admin));assert.equal(response.status,201);assert.equal((await response.json()).guest.partnerSeat,2);
  tables=await list();assert.deepEqual(tables.find(t=>t.name==='Duo').availableSeats,[3]);assert.equal((await call('/api/admin/guests',json('POST',{name:'Intrus',table:'Duo',seat:2},admin))).status,409);
+ response=await call('/api/admin/tables',json('DELETE',{name:'Perle'},admin));assert.equal(response.status,409);assert.equal((await response.json()).assignedCount,1);
+ response=await call('/api/admin/tables',json('DELETE',{name:'Perle',force:true},admin));assert.equal(response.status,200);assert.equal((await response.json()).unassigned,1);tables=await list();assert.equal(tables.some(t=>t.name==='Perle'),false);
+ const staffGuests=await (await call('/api/staff/guests',{headers:staff})).json();assert.equal(staffGuests.find(guest=>guest.id===bob.guest.id).table,null);
 });

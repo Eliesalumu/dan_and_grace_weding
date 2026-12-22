@@ -20,7 +20,7 @@ test('les invités et leur réponse persistent après redémarrage', {timeout:20
   let base=await start();
   const login=await call(base,'/api/login',{method:'POST',body:JSON.stringify({role:'admin',password:'admin-demo'})});
   const cookie=login.headers.get('set-cookie').split(';')[0];
-  const created=await call(base,'/api/admin/guests',{method:'POST',headers:{Cookie:cookie},body:JSON.stringify({name:'Persistance Test',table:'Jasmin',seat:5})});
+  const created=await call(base,'/api/admin/guests',{method:'POST',headers:{Cookie:cookie},body:JSON.stringify({name:'Persistance Test',table:'France',seat:5})});
   assert.equal(created.status,201);
   const invite=await created.json(),headers={Authorization:'Bearer '+invite.token};
   assert.equal((await call(base,'/api/rsvp',{method:'PUT',headers,body:JSON.stringify({status:'confirmed'})})).status,200);
@@ -34,7 +34,7 @@ test('les invités et leur réponse persistent après redémarrage', {timeout:20
   const result=await me.json();
   assert.equal(result.guest.name,'Persistance Test');
   assert.equal(result.guest.rsvp,'confirmed');
-  assert.equal(result.guest.table,'Jasmin');
+  assert.equal(result.guest.table,'France');
   assert.equal(result.guest.seat,5);
   assert.ok(result.guest.arrivedAt);assert.ok(result.guest.seatedAt);
   assert.equal((await (await call(base,'/api/guestbook',{headers})).json()).message,'Tous nos vœux de bonheur !');

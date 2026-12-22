@@ -41,6 +41,9 @@ test('recette des parcours et des états d’erreur',async t=>{
   assert.equal((await call('/api/admin/tables',json('POST',{name:'Invalide',capacity:0},admin))).status,400);
   assert.equal((await call('/api/admin/tables',json('PUT',{name:'Rose',capacity:4,x:35,y:60,shape:'rectangle'},admin))).status,200);
   assert.equal((await call('/api/admin/tables',json('PUT',{name:'Rose',capacity:4,x:200,y:60},admin))).status,400);
+  assert.equal((await call('/api/admin/tables',json('POST',{name:'Temporaire',capacity:2},admin))).status,201);
+  let response=await call('/api/admin/tables',json('PUT',{name:'Temporaire',newName:'Corail',capacity:3,x:50,y:50,shape:'round'},admin));assert.equal(response.status,200);assert.equal((await response.json()).name,'Corail');
+  assert.equal((await call('/api/admin/tables',json('DELETE',{name:'Corail'},admin))).status,200);
  });
  await t.test('invitations distinctes et unicité des places',async()=>{
   const response=await call('/api/admin/guests',json('POST',{name:'Alex Test',table:'Rose',seat:3},admin));

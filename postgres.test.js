@@ -17,9 +17,9 @@ test('PostgreSQL conserve les invitations, messages et états entre deux démarr
  async function login(base){const response=await call(base,'/api/login',json('POST',{role:'admin',password:'admin-demo',remember:true}));assert.equal(response.status,200);assert.match(response.headers.get('set-cookie'),/Max-Age=604800/);return {Cookie:response.headers.get('set-cookie').split(';')[0]}}
  try{
   let base=await start(),admin=await login(base);
-  let response=await call(base,'/api/admin/guests',json('POST',{name:'Invité durable',title:'mr',partnerName:'Conjointe durable',partnerTitle:'mme',invitationType:'couple',table:'jASMIN',seat:4},admin));assert.equal(response.status,201);const invite=await response.json(),guest={Authorization:'Bearer '+invite.token};assert.equal(invite.guest.table,'Jasmin');
-  const seating=await (await call(base,'/api/admin/tables/availability',{headers:admin})).json();assert.equal(seating.find(t=>t.name==='Jasmin').availableSeats.includes(4),false);assert.equal(seating.find(t=>t.name==='Jasmin').availableSeats.includes(3),true);
-  assert.equal((await call(base,'/api/admin/tables',json('POST',{name:'ÉMERAUDE',capacity:8},admin))).status,409);
+  let response=await call(base,'/api/admin/guests',json('POST',{name:'Invité durable',title:'mr',partnerName:'Conjointe durable',partnerTitle:'mme',invitationType:'couple',table:'fRANCE',seat:4},admin));assert.equal(response.status,201);const invite=await response.json(),guest={Authorization:'Bearer '+invite.token};assert.equal(invite.guest.table,'France');
+  const seating=await (await call(base,'/api/admin/tables/availability',{headers:admin})).json();assert.equal(seating.find(t=>t.name==='France').availableSeats.includes(4),false);assert.equal(seating.find(t=>t.name==='France').availableSeats.includes(3),true);
+  assert.equal((await call(base,'/api/admin/tables',json('POST',{name:'rdc',capacity:10},admin))).status,409);
   assert.equal((await call(base,'/api/admin/guestbook-access',json('PUT',{manual:true},admin))).status,200);
   assert.equal((await call(base,'/api/guestbook',json('PUT',{message:'Tous nos vœux'},guest))).status,200);
   assert.equal((await call(base,'/api/staff/seated',json('POST',{id:invite.guest.id},admin))).status,409);
@@ -37,7 +37,7 @@ test('PostgreSQL conserve les invitations, messages et états entre deux démarr
   assert.equal((await (await call(base,'/api/admin/invitation-link',json('POST',{id:invite.guest.id},admin))).json()).token,invite.token);
   assert.equal((await (await call(base,'/api/guestbook',{headers:guest})).json()).message,'Tous nos vœux');
   const passToken=new URLSearchParams(new URL(qr.data).hash.slice(1)).get('pass');assert.equal((await call(base,'/api/staff/resolve',json('POST',{token:passToken},admin))).status,200);
-  assert.equal((await call(base,'/api/admin/guest',json('PUT',{id:invite.guest.id,name:'Nom corrigé',table:'Jasmin',seat:6},admin))).status,200);
+  assert.equal((await call(base,'/api/admin/guest',json('PUT',{id:invite.guest.id,name:'Nom corrigé',table:'France',seat:6},admin))).status,200);
   const changed=await (await call(base,'/api/me',{headers:guest})).json();assert.equal(changed.guest.name,'Nom corrigé');assert.equal(changed.guest.seatedAt,null);
   assert.equal((await call(base,'/api/admin/guest',json('DELETE',{id:invite.guest.id},admin))).status,200);
   assert.equal((await call(base,'/api/me',{headers:guest})).status,401);

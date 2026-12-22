@@ -7,7 +7,7 @@ test('tables insensibles \u00e0 la casse, noms conserv\u00e9s et places uniques'
  const call=(url,options={})=>fetch(base+url,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});
  const json=(method,data,headers={})=>({method,headers,body:JSON.stringify(data)});
  const login=await call('/api/login',json('POST',{role:'admin',password:'admin-demo'})),admin={Cookie:login.headers.get('set-cookie').split(';')[0]};
- let r=await call('/api/admin/tables',json('POST',{name:'\u00c9MERAUDE',capacity:8},admin));assert.equal(r.status,409);
+ let r=await call('/api/admin/tables',json('POST',{name:'rdc',capacity:10},admin));assert.equal(r.status,409);
  r=await call('/api/admin/tables',json('POST',{name:'Fleur Bleue',capacity:8},admin));assert.equal(r.status,201);
  r=await call('/api/admin/tables',json('POST',{name:'fleur bleue',capacity:8},admin));assert.equal(r.status,409);
  const concurrently=await Promise.all(['Dor\u00e9e','DOR\u00c9E'].map(name=>call('/api/admin/tables',json('POST',{name,capacity:8},admin))));assert.deepEqual(concurrently.map(x=>x.status).sort(),[201,409]);

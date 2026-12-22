@@ -22,6 +22,7 @@ const db = createDatabase({url:process.env.DATABASE_URL,filename:process.env.WED
 const hash = value => crypto.createHash('sha256').update(String(value)).digest('hex');
 const random = () => crypto.randomBytes(24).toString('base64url');
 const now = () => new Date().toISOString();
+const officialTableNames=['RDC','Afrique du Sud','Nigeria','Sénégal','Égypte','Maroc','Kenya','France','Allemagne','Belgique','Royaume-Uni','Espagne','Italie','Chine','Japon','Inde','Corée du Sud','Arabie saoudite','Indonésie','États-Unis','Canada','Mexique','Cap-Vert','Brésil','Argentine','Colombie','Chili','Australie','Nouvelle-Zélande','Papouasie-Nouvelle-Guinée','Hollande'];
 const getSetting = async key => (await db.prepare('SELECT value FROM settings WHERE key = ?').get(key))?.value;
 const setSetting = (key, value) => db.prepare('INSERT INTO settings VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key, String(value));
 const audit = (actor, action, detail) => db.prepare('INSERT INTO audit(at,actor,action,detail) VALUES(?,?,?,?)').run(now(), actor, action, detail);
@@ -59,14 +60,16 @@ if(!await getSetting('drink_orders_migrated_v1')){
 const officialEvent={date:'2026-12-27T20:00:00+01:00',timeZone:'Africa/Kinshasa',venue:'Salle de fête ASTROUT PLACE',address:'N° 172, avenue de l’École, quartier Kinsuka Pêcheur',city:'Commune de Ngaliema, Kinshasa',reference:'Station Brikin, en face de l’Église Logos Rhema',addressNote:'',mapUrl:'https://www.google.com/maps/search/?api=1&query=ASTROUT%20PLACE%2C%20172%20avenue%20de%20l%27%C3%89cole%2C%20Kinsuka%20P%C3%AAcheur%2C%20Ngaliema%2C%20Kinshasa',eveningEnd:'Jusqu’à l’aube',churchStart:'2026-12-27T08:30:00+01:00',churchEnd:'2026-12-27T11:30:00+01:00',churchVenue:'Église Cité-Béthel/Mazal',churchAddress:'27, avenue Eyale, quartier C.P.A. Mushie',churchCity:'Commune de Mont-Ngafula, Kinshasa',churchReference:'Route de Pompage-Mbudi, arrêt Cité-Béthel',churchMapUrl:'https://www.google.com/maps/search/?api=1&query=%C3%89glise%20Cit%C3%A9-B%C3%A9thel%20Mazal%2C%2027%20avenue%20Eyale%2C%20Mont-Ngafula%2C%20Kinshasa',dress:'Chic noir',gift:'En espèces',message:'Notre bonheur est encore plus grand parce que vous en faites partie.'};
 if (!await getSetting('event')) await setSetting('event',JSON.stringify(officialEvent));
 if(!await getSetting('official_program_2026_v1')){const previous=JSON.parse(await getSetting('event'));await setSetting('event',JSON.stringify({...previous,...officialEvent}));await setSetting('official_program_2026_v1','1')}
-if (!(await db.prepare('SELECT count(*) AS n FROM floor_tables').get()).n) {
- await db.prepare('INSERT INTO floor_tables VALUES(?,?,?,?,?)').run('Émeraude',8,30,48,'round');
- await db.prepare('INSERT INTO floor_tables VALUES(?,?,?,?,?)').run('Jasmin',8,70,48,'round');
-}
+ if(!await getSetting('country_tables_2026_v1')){
+  await db.prepare('UPDATE guests SET table_name=NULL,seat=NULL,partner_seat=NULL,seated_at=NULL WHERE table_name IS NOT NULL').run();
+  await db.prepare('DELETE FROM floor_tables').run();
+  for(const [index,name] of officialTableNames.entries())await db.prepare('INSERT INTO floor_tables VALUES(?,?,?,?,?)').run(name,10,10+(index%6)*16,15+Math.floor(index/6)*14,'round');
+  await setSetting('country_tables_2026_v1','1');
+ }
 if (!await getSetting('initial_guests_created')) {
  if(!onRender&&!(await db.prepare('SELECT count(*) AS n FROM guests').get()).n){
-  await db.prepare('INSERT INTO guests(id,name,invitation_hash,recovery_hash,table_name,seat) VALUES(?,?,?,?,?,?)').run('demo-elie','Élie Exemple',hash('demo-elie'),hash('AMOUR2027'),'Émeraude',6);
-  await db.prepare('INSERT INTO guests(id,name,invitation_hash,recovery_hash,table_name,seat) VALUES(?,?,?,?,?,?)').run('demo-sarah','Sarah Exemple',hash('demo-sarah'),hash('JOIE2027'),'Jasmin',2);
+   await db.prepare('INSERT INTO guests(id,name,invitation_hash,recovery_hash,table_name,seat) VALUES(?,?,?,?,?,?)').run('demo-elie','Élie Exemple',hash('demo-elie'),hash('AMOUR2027'),'RDC',6);
+   await db.prepare('INSERT INTO guests(id,name,invitation_hash,recovery_hash,table_name,seat) VALUES(?,?,?,?,?,?)').run('demo-sarah','Sarah Exemple',hash('demo-sarah'),hash('JOIE2027'),'France',2);
  }
  await setSetting('initial_guests_created','1');
 }
@@ -436,13 +439,25 @@ const server = http.createServer(async (req,res)=>{
     });
    }
    if(route==='/api/admin/tables' && method==='PUT'){
-    const x=await body(req),requestedName=clean(x.name),px=Number(x.x),py=Number(x.y),capacity=Number(x.capacity);
+    const x=await body(req),requestedName=clean(x.name),newName=clean(x.newName)||requestedName,px=Number(x.x),py=Number(x.y),capacity=Number(x.capacity);
     if(!Number.isInteger(capacity)||capacity<1||capacity>30||!Number.isFinite(px)||!Number.isFinite(py)||px<8||px>92||py<12||py>88)return send(res,400,{error:'Coordonnées ou capacité invalides.'});
     const matches=await matchingTables(requestedName),table=matches.find(item=>item.name===requestedName)||(matches.length===1?matches[0]:null);if(!table)return send(res,404,{error:'Table introuvable ou nom ambigu.'});const name=table.name;
+    if(!newName)return send(res,400,{error:'Indiquez un nom pour la table.'});
+    if((await matchingTables(newName)).some(item=>item.name!==name))return send(res,409,{error:'Une autre table porte déjà ce nom.'});
     if((await db.prepare('SELECT count(*) AS n FROM guests WHERE table_name=? AND (seat>? OR partner_seat>?)').get(name,capacity,capacity)).n)return send(res,409,{error:'Des sièges occupés dépassent cette capacité.'});
-    const r=await db.prepare('UPDATE floor_tables SET x=?,y=?,capacity=?,shape=? WHERE name=?').run(Math.round(px),Math.round(py),capacity,x.shape==='rectangle'?'rectangle':'round',name);
+    const r=await db.prepare('UPDATE floor_tables SET name=?,x=?,y=?,capacity=?,shape=? WHERE name=?').run(newName,Math.round(px),Math.round(py),capacity,x.shape==='rectangle'?'rectangle':'round',name);
     if(!r.changes)return send(res,404,{error:'Table introuvable.'});
-    await audit(role,'modification table',name);return send(res,200,{ok:true});
+    if(newName!==name)await db.prepare('UPDATE guests SET table_name=? WHERE table_name=?').run(newName,name);
+    await audit(role,'modification table',newName===name?name:name+' → '+newName);return send(res,200,{ok:true,name:newName});
+   }
+   if(route==='/api/admin/tables' && method==='DELETE'){
+    const x=await body(req),requestedName=clean(x.name),matches=await matchingTables(requestedName),table=matches.find(item=>item.name===requestedName)||(matches.length===1?matches[0]:null);
+    if(!table)return send(res,404,{error:'Table introuvable ou nom ambigu.'});
+    const assigned=(await db.prepare('SELECT count(*) AS n FROM guests WHERE table_name=?').get(table.name)).n;
+    if(assigned&&!x.force)return send(res,409,{error:'Cette table est encore attribuée à '+assigned+' invitation'+(assigned>1?'s':'')+'.',assignedCount:assigned,needsConfirmation:true});
+    if(assigned)await db.prepare('UPDATE guests SET table_name=NULL,seat=NULL,partner_seat=NULL,seated_at=NULL WHERE table_name=?').run(table.name);
+    const r=await db.prepare('DELETE FROM floor_tables WHERE name=?').run(table.name);if(!r.changes)return send(res,404,{error:'Table introuvable.'});
+    await audit(role,'suppression table',table.name+(assigned?' · '+assigned+' placement'+(assigned>1?'s':'')+' retiré'+(assigned>1?'s':''):''));return send(res,200,{ok:true,unassigned:assigned});
    }
    if(route==='/api/admin/audit' && method==='GET')return send(res,200,await db.prepare('SELECT at,actor,action,detail FROM audit ORDER BY id DESC LIMIT 100').all());
    if(route==='/api/admin/guestbook-access' && method==='GET')return send(res,200,{...(await guestbookAccess(null)),manual:await getSetting('guestbook_manual_open')==='1'});
