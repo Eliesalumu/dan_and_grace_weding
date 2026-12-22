@@ -289,6 +289,7 @@ const server = http.createServer(async (req,res)=>{
     if(remember)await db.prepare('INSERT INTO staff_sessions(token_hash,role,expires_at) VALUES(?,?,?)').run(hash(id),role,expiresAt);else sessions.set(id,{role,until:Date.now()+maxAge*1000});
     return send(res,200,{role},undefined,{'Set-Cookie':'staff='+id+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+maxAge+(onRender?'; Secure':'')});
   }
+   if(route==='/api/session' && method==='GET'){const role=await staff(req);return role?send(res,200,{role}):send(res,401,{error:'Session expirée.'})}
   if(route==='/api/logout' && method==='POST'){const id=/(?:^|; )staff=([^;]+)/.exec(req.headers.cookie||'')?.[1];if(id){sessions.delete(id);await db.prepare('DELETE FROM staff_sessions WHERE token_hash=?').run(hash(id))}return send(res,200,{ok:true},undefined,{'Set-Cookie':'staff=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'});}
   if(route.startsWith('/api/staff/')||route.startsWith('/api/admin/')){
     const role=await staff(req);if(!role)return send(res,401,{error:'Connectez-vous.'});

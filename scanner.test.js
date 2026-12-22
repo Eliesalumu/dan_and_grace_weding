@@ -73,3 +73,5 @@ test('un champ manquant affiche une indication claire avant envoi',async()=>{
  await form.submit({preventDefault(){},currentTarget:form});
  assert.match(ui.elements.get('#create-message').textContent,/civilité/);assert.equal(ui.calls.some(call=>call.url==='/api/admin/guests'),false);
 });
+
+test('une session mémorisée est restaurée automatiquement au chargement',()=>{const source=fs.readFileSync('public/workspace.js','utf8');assert.match(source,/api\('\/api\/session'\)/);assert.match(source,/window\.addEventListener\('load'/);assert.match(source,/await openWorkspace/)})

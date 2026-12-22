@@ -42,6 +42,7 @@ test('parcours invité, administration et contrôle des conflits',async()=>{
  const staffLogin=await call('/api/login',json('POST',{role:'staff',password:'protocole-demo',remember:true}));
  assert.match(staffLogin.headers.get('set-cookie'),/Max-Age=604800/);assert.match(staffLogin.headers.get('set-cookie'),/HttpOnly/);assert.match(staffLogin.headers.get('set-cookie'),/SameSite=Strict/);
  const protocolHeaders={Cookie:staffLogin.headers.get('set-cookie').split(';')[0]};
+ assert.equal((await call('/api/session')).status,401);const restored=await call('/api/session',{headers:protocolHeaders});assert.equal(restored.status,200);assert.equal((await restored.json()).role,'staff');
  const resolution=await call('/api/staff/resolve',json('POST',{token:qr.data},protocolHeaders));
  assert.equal(resolution.status,200);
  const resolved=await resolution.json();
