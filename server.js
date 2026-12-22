@@ -201,6 +201,7 @@ const server = http.createServer(async (req,res)=>{
  try {
   await ready;
   const url=new URL(req.url,'http://localhost'), route=url.pathname, method=req.method;
+   if(route==='/health' && method==='GET')return send(res,200,{ok:true});
   if (route.startsWith('/api/') && !sameOrigin(req)) return send(res,403,{error:'Origine refusée.'});
   if(route==='/api/event' && method==='GET') return send(res,200,JSON.parse(await getSetting('event')));
   if(route==='/api/recover' && method==='POST'){

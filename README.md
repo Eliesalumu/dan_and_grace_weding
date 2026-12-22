@@ -18,6 +18,12 @@ Render doit recevoir `DATABASE_URL` avec l’URL interne d’une base PostgreSQL
 
 Une nouvelle base PostgreSQL démarre vide : les données de l’ancien système de fichiers temporaire ou du fichier SQLite local ne sont pas automatiquement transférées. Avant toute bascule, exporter la liste des invités depuis l’ancienne instance si elle est encore accessible ; cet export ne contient pas les secrets des invitations ni les messages du livre d’or.
 
+### Maintien en éveil de l’instance gratuite
+
+Le workflow `.github/workflows/keep-render-awake.yml` appelle l’endpoint léger `/health` toutes les cinq minutes. Dans GitHub, ouvrir **Settings → Secrets and variables → Actions → Variables**, créer `KEEP_ALIVE_URL` avec l’origine publique Render, par exemple `https://nom-du-service.onrender.com`, puis lancer une première fois **Actions → Keep Render awake → Run workflow** pour vérifier la configuration. L’URL étant publique, une variable suffit : aucun secret n’est nécessaire.
+
+Ce mécanisme réduit les mises en veille, mais ne constitue pas une garantie de disponibilité : les tâches GitHub planifiées peuvent être retardées. Une instance Render gratuite maintenue active en continu consomme aussi les heures gratuites mensuelles du workspace.
+
 ## Fonctions présentes
 
 Animation d’ouverture que l’on peut passer, diaporama, informations configurables, invitation individuelle par lien, récupération avec code, RSVP enregistré, QR téléchargeable, plan de salle, calendrier ; création, modification et suppression d’invités, génération d’un lien et d’un code, partage WhatsApp préparé, affectation de places, création et déplacement des tables, export CSV et journal ; recherche et contrôle d’arrivée, suivi séparé de l’installation, annulation motivée et refus des doublons. Le scanner utilise la caméra et un lecteur QR compatible avec les navigateurs sans BarcodeDetector ; la recherche par nom reste disponible.

@@ -10,6 +10,7 @@ test('parcours invité, administration et contrôle des conflits',async()=>{
  const base='http://127.0.0.1:'+server.address().port;
  const call=(url,opts={})=>fetch(base+url,{...opts,headers:{'Content-Type':'application/json',...(opts.headers||{})}});
  const json=(method,data,headers={})=>({method,headers,body:JSON.stringify(data)});
+ const health=await call('/health');assert.equal(health.status,200);assert.deepEqual(await health.json(),{ok:true});assert.equal(health.headers.get('cache-control'),'no-store');
  const image=await call('/dan-grace-01.webp');
  assert.equal(image.status,200);
  assert.equal(image.headers.get('content-type'),'image/webp');
