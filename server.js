@@ -27,6 +27,7 @@ const getSetting = async key => (await db.prepare('SELECT value FROM settings WH
 const setSetting = (key, value) => db.prepare('INSERT INTO settings VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key, String(value));
 const audit = (actor, action, detail) => db.prepare('INSERT INTO audit(at,actor,action,detail) VALUES(?,?,?,?)').run(now(), actor, action, detail);
 async function guestbookAccess(g){const event=JSON.parse(await getSetting('event')),manual=await getSetting('guestbook_manual_open')==='1';return guestbookPolicy(event.date,new Date(),!!g?.arrived_at,manual)}
+const drinkOrdersOpen=async()=>await getSetting('drink_orders_open')!=='0';
 let passSecret;
 async function initializeDatabase(){
 if(!db.postgres)await db.exec('PRAGMA foreign_keys = ON');
@@ -228,6 +229,7 @@ const server = http.createServer(async (req,res)=>{
     const targets=x.person==='both'&&g.partner_name?['primary','partner']:[x.person];
     if(!targets.every(person=>drinkPersonExists(g,person))||!drink)return send(res,400,{error:'Choisissez une personne et une boisson valide.'});
     const outcome=await serializeDrinkOrder('inventory',async()=>{
+     if(!await drinkOrdersOpen())return {closed:true};
      if(!isWaterDrink(drink)){
       const nowMs=Date.now(),nextTimes=[];
       for(const person of targets){
@@ -242,12 +244,13 @@ const server = http.createServer(async (req,res)=>{
      for(const person of targets)await saveDrink(g,person,drink);
      return {ok:true};
     });
+    if(outcome.closed)return send(res,423,{error:'Les commandes de boissons sont momentanément fermées. Notre équipe vous indiquera leur réouverture.',orderingOpen:false});
     if(outcome.nextAt)return send(res,429,{error:'Patientez encore un peu avant une nouvelle boisson. L’eau reste disponible à tout moment.',retryAfterMs:outcome.nextAt-Date.now(),nextOrderAt:new Date(outcome.nextAt).toISOString()});
     if(outcome.insufficientQuantity)return send(res,409,{error:'Désolés, il n’en reste pas assez pour deux. Choisissez une autre boisson ou commandez séparément.',insufficientQuantity:true});
     if(outcome.unavailable)return send(res,409,{error:'Désolés, cette boisson vient d’être épuisée. Faites un second choix, s’il vous plaît.',unavailable:true});
    }
    const orders=await db.prepare('SELECT * FROM drink_orders WHERE guest_id=? ORDER BY ordered_at,id').all(g.id);
-   return send(res,200,{menu:await drinkMenuState(),people:drinkPeople(g,orders),cooldownMs:drinkCooldownMs});
+   return send(res,200,{menu:await drinkMenuState(),people:drinkPeople(g,orders),cooldownMs:drinkCooldownMs,orderingOpen:await drinkOrdersOpen()});
   }
   if(route==='/api/guestbook' && (method==='GET'||method==='PUT')){
    const g=await guest(req);if(!g)return send(res,401,{error:'Invitation invalide ou révoquée.'});
@@ -301,7 +304,13 @@ const server = http.createServer(async (req,res)=>{
    if(route==='/api/staff/drinks' && method==='GET'){
     const guests=await db.prepare('SELECT * FROM guests WHERE arrived_at IS NOT NULL AND revoked=0 ORDER BY table_name,name').all();
     const orders=await db.prepare('SELECT * FROM drink_orders ORDER BY ordered_at,id').all();
-    return send(res,200,{menu:await drinkMenuState(true),people:guests.flatMap(g=>drinkPeople(g,orders.filter(order=>order.guest_id===g.id)).map(p=>({...p,id:g.id,table:g.table_name,seat:p.person==='primary'?g.seat:g.partner_seat})))});
+    return send(res,200,{menu:await drinkMenuState(true),people:guests.flatMap(g=>drinkPeople(g,orders.filter(order=>order.guest_id===g.id)).map(p=>({...p,id:g.id,table:g.table_name,seat:p.person==='primary'?g.seat:g.partner_seat}))),orderingOpen:await drinkOrdersOpen()});
+   }
+   if(route==='/api/staff/drinks/access' && method==='PUT'){
+    const x=await body(req);if(typeof x.open!=='boolean')return send(res,400,{error:'Choisissez si les commandes doivent être ouvertes ou fermées.'});
+    await serializeDrinkOrder('inventory',()=>setSetting('drink_orders_open',x.open?'1':'0'));
+    await audit(role,'commandes boissons',x.open?'ouvertes':'fermées');
+    return send(res,200,{orderingOpen:x.open});
    }
    if(route==='/api/staff/drinks/inventory' && method==='PUT'){
     const x=await body(req),items=Array.isArray(x.items)?x.items:null;

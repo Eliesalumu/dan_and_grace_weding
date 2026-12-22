@@ -32,9 +32,15 @@
   options.setAttribute('aria-label',expanded?'Boissons disponibles':'Boissons populaires. Faites glisser vers la gauche pour en découvrir davantage.');
   selectionSummary.textContent=expanded?'Revenir à l’aperçu':'Voir toutes les boissons';
  };
+ const renderClosed=()=>{
+  stopPreviewCue(true);beacon.hidden=true;selection.hidden=true;confirmation.hidden=true;loading.hidden=false;loading.className='drink-order-closed';loading.replaceChildren();
+  const title=document.createElement('strong');title.textContent='Commandes momentanément fermées';const message=document.createElement('span');message.textContent='Le service a suspendu les nouvelles commandes. Vous pourrez vérifier ici dès leur réouverture.';const retry=document.createElement('button');retry.type='button';retry.className='dark-button';retry.textContent='Vérifier la réouverture';retry.addEventListener('click',async()=>{retry.disabled=true;retry.textContent='Vérification…';try{data=await request();render()}catch{retry.disabled=false;retry.textContent='Réessayer'}});loading.append(title,message,retry);
+ };
  function render(){
   if(!data)return;
   people.replaceChildren();options.replaceChildren();categories.replaceChildren();
+  if(data.orderingOpen===false){renderClosed();return}
+  beacon.hidden=false;loading.hidden=true;loading.className='';selection.hidden=false;
   const isCouple=data.people.length===2;
   if(active==='both'&&!isCouple)active='primary';
   if(active!=='both'&&!data.people.some(person=>person.person===active))active='primary';
@@ -79,12 +85,12 @@ const visible=data.menu.filter(item=>term?item.label.toLocaleLowerCase('fr').inc
   if(blocked){status.setAttribute('data-state','error');status.textContent=waitText(blocked);return}
   busy=true;generation++;confirmation.hidden=true;status.setAttribute('data-state','pending');status.textContent='Notre équipe reçoit votre commande…';render();
   try{const person=active,result=await request('PUT',{person,drink:item.label});if(!arrived)return;data=result;otherForm.hidden=true;const missing=person==='both'?null:data.people.find(entry=>entry.person!==person&&!ordersOf(entry).length);active=missing?.person||person;confirmationArt.replaceChildren(visual(item,'drink-confirmation-product'));confirmationCopy.textContent=person==='both'?'À votre soif ! Notre équipe prépare 2 × '+item.label+' pour vous deux.':'À votre soif ! Notre équipe prépare '+item.label+'.';confirmation.hidden=false;search.value='';category='Populaires';expanded=!!missing;if(missing){status.setAttribute('data-state','success');status.textContent='Commande enregistrée. '+missing.name+', à vous de choisir.'}else{selectionSummary.focus({preventScroll:true});status.setAttribute('data-state','');status.textContent=''}}
-  catch(error){if(error.unavailable){const unavailable=data.menu.find(entry=>entry.label===item.label);if(unavailable)unavailable.available=false;expanded=true;render()}status.setAttribute('data-state','error');status.textContent=error.nextOrderAt?waitText(error.nextOrderAt):(error.message||'Impossible d’enregistrer votre choix. Réessayez.')}
+  catch(error){if(error.orderingOpen===false)data.orderingOpen=false;if(error.unavailable){const unavailable=data.menu.find(entry=>entry.label===item.label);if(unavailable)unavailable.available=false;expanded=true;render()}status.setAttribute('data-state','error');status.textContent=error.nextOrderAt?waitText(error.nextOrderAt):(error.message||'Impossible d’enregistrer votre choix. Réessayez.')}
   finally{busy=false;render()}
  }
  async function sync(){
   if(syncing||busy||!data||!otherForm.hidden)return;syncing=true;const current=generation;
-  try{const result=await request();if(current===generation&&arrived&&!busy&&data&&JSON.stringify(result.people)!==JSON.stringify(data.people)){data=result;status.textContent='';render()}}catch{}finally{syncing=false}
+  try{const result=await request();if(current===generation&&arrived&&!busy&&data&&(result.orderingOpen!==data.orderingOpen||JSON.stringify(result.people)!==JSON.stringify(data.people))){data=result;status.textContent='';render()}}catch{}finally{syncing=false}
  }
  otherForm.addEventListener('submit',event=>{event.preventDefault();if(other.value.trim())choose({label:other.value.trim(),art:'water',isWater:isWaterLabel(other.value)})});
  document.addEventListener('wedding:guest',event=>{

@@ -17,7 +17,13 @@ test('du scan au service : commandes répétées, délai, eau libre et suivi',as
  assert.equal((await call('/api/staff/drinks')).status,401);
  assert.equal((await call('/api/staff/checkin','POST',{id},staff)).status,200);
  let response=await call('/api/staff/drinks','GET',null,staff),state=await response.json();
+ assert.equal(state.orderingOpen,true);
  let people=state.people.filter(p=>p.id===id);assert.equal(people.length,2);assert.ok(people.every(p=>!p.orders.length&&p.table==='France'));
+ response=await call('/api/staff/drinks/access','PUT',{open:'non'},staff);assert.equal(response.status,400);
+ response=await call('/api/staff/drinks/access','PUT',{open:false},staff);assert.equal(response.status,200);assert.equal((await response.json()).orderingOpen,false);
+ response=await call('/api/drinks','PUT',{person:'primary',drink:'Eau'},guest);assert.equal(response.status,423);assert.equal((await response.json()).orderingOpen,false);
+ state=await (await call('/api/drinks','GET',null,guest)).json();assert.equal(state.orderingOpen,false);
+ response=await call('/api/staff/drinks/access','PUT',{open:true},admin);assert.equal(response.status,200);assert.equal((await response.json()).orderingOpen,true);
  response=await call('/api/staff/drinks/inventory','PUT',{items:[{drink:'Castel',available:true,quantity:1},{drink:'Maltina',available:false,quantity:null}]},staff);assert.equal(response.status,200);let inventory=await response.json();assert.equal(inventory.menu.find(item=>item.label==='Castel').quantity,1);assert.equal(inventory.menu.find(item=>item.label==='Maltina').available,false);
  response=await call('/api/drinks','PUT',{person:'both',drink:'Castel'},guest);assert.equal(response.status,409);assert.equal((await response.json()).insufficientQuantity,true);
  assert.equal((await call('/api/drinks','PUT',{person:'primary',drink:'Castel'},guest)).status,200);
