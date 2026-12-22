@@ -10,6 +10,11 @@ test('le message de soif apparaît seulement dans la confirmation',()=>{
  assert.doesNotMatch(html,/À VOTRE SOIF/);assert.match(html,/VOTRE BOISSON/);assert.match(html,/id="drink-confirmation"/);assert.match(html,/À votre soif !/);
 });
 
+test('l’aperçu des boissons forme un rail tactile et les catégories restent évidentes',()=>{
+ const css=fs.readFileSync('public/drinks.css','utf8'),script=fs.readFileSync('public/drinks-guest.js','utf8');
+ assert.match(css,/scroll-snap-type:x mandatory/);assert.match(css,/touch-action:pan-x/);assert.match(css,/GLISSEZ LES BOUTEILLES/);assert.match(css,/CHOISISSEZ UNE CATÉGORIE/);assert.match(script,/IntersectionObserver/);assert.match(script,/Voir toutes les boissons/);
+});
+
 test('le choix apparaît après le scan et reste distinct pour les deux invités',async()=>{
  const ids=['arrival-welcome','drink-people','drink-options','drink-loading','drink-status','drink-other-form','drink-other','drink-search','drink-categories','drink-selection','drink-selection-summary','drink-confirmation','drink-confirmation-art','drink-confirmation-copy'];
  const elements=Object.fromEntries(ids.map(id=>['#'+id,element()])),listeners={},calls=[];
@@ -23,7 +28,7 @@ test('le choix apparaît après le scan et reste distinct pour les deux invités
  listeners['wedding:guest']({detail:{arrivedAt:null}});assert.equal(elements['#arrival-welcome'].hidden,true);assert.equal(calls.length,0);
  listeners['wedding:guest']({detail:{arrivedAt:'2026-12-27'}});await flush();
  assert.equal(elements['#arrival-welcome'].hidden,false);assert.equal(elements['#drink-people'].children.length,3);assert.match(allText(elements['#drink-people'].children[0]),/Pour nous deux/);assert.equal(elements['#drink-people'].children[0].attrs['aria-pressed'],'true');
- assert.equal(elements['#drink-selection'].open,true);assert.equal(elements['#drink-selection'].attrs['data-expanded'],'false');assert.match(elements['#drink-selection-summary'].textContent,/Voir plus/);
+ assert.equal(elements['#drink-selection'].open,true);assert.equal(elements['#drink-selection'].attrs['data-expanded'],'false');assert.match(elements['#drink-selection-summary'].textContent,/Voir toutes/);assert.match(elements['#drink-options'].attrs['aria-label'],/glisser/);
  let prevented=false;elements['#drink-selection-summary'].click({preventDefault(){prevented=true}});assert.equal(prevented,true);assert.equal(elements['#drink-selection'].attrs['data-expanded'],'true');assert.match(elements['#drink-selection-summary'].textContent,/moins/);
  elements['#drink-selection-summary'].click({preventDefault(){}});assert.equal(elements['#drink-selection'].attrs['data-expanded'],'false');
  assert.equal(elements['#drink-options'].children[0].children[0].attrs['data-art'],'lager');
@@ -33,7 +38,7 @@ test('le choix apparaît après le scan et reste distinct pour les deux invités
  assert.equal(people[0].drink,'Castel');assert.equal(people[1].drink,null);assert.match(elements['#drink-status'].textContent,/Marie/);
  elements['#drink-options'].children.find(option=>option.children[1].children[0].textContent==='Maltina').click();await flush();
  assert.equal(people[1].drink,'Maltina');assert.equal(elements['#drink-confirmation'].hidden,false);assert.match(elements['#drink-confirmation-copy'].textContent,/À votre soif/);assert.match(elements['#drink-confirmation-copy'].textContent,/Maltina/);
- assert.equal(elements['#drink-selection'].open,true);assert.equal(elements['#drink-selection'].attrs['data-expanded'],'false');assert.match(elements['#drink-selection-summary'].textContent,/Voir plus/);
+ assert.equal(elements['#drink-selection'].open,true);assert.equal(elements['#drink-selection'].attrs['data-expanded'],'false');assert.match(elements['#drink-selection-summary'].textContent,/Voir toutes/);
  elements['#drink-people'].children[0].click();elements['#drink-options'].children.find(option=>option.children[1].children[0].textContent==='Eau').click();await flush();
  assert.deepEqual(people.map(person=>person.drink),['Eau','Eau']);assert.match(elements['#drink-confirmation-copy'].textContent,/2 × Eau/);
  listeners['wedding:guest']({detail:{arrivedAt:'2026-12-27'}});await flush();assert.equal(calls.length,5);
