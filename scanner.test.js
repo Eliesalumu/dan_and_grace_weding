@@ -96,6 +96,7 @@ test('les chiffres des réponses et consultations filtrent les invitations corre
  const invitations=ui.elements.get('#invitation-overview').children,responses=ui.elements.get('#response-overview').children,visits=ui.elements.get('#visit-overview').children;
  assert.equal(ui.elements.get('#stats').hidden,true);assert.deepEqual(invitations.map(card=>card.children[0].textContent),['3','2','1']);assert.deepEqual(invitations.map(card=>card.children[2].textContent),['4 personnes au total','2 personnes','2 personnes']);
  assert.deepEqual(responses.map(card=>card.children[0].textContent),['1','1','1']);assert.deepEqual(visits.map(card=>card.children[0].textContent),['2','1','1']);
+ assert.deepEqual(responses.map(card=>card.children[2].textContent),['2 personnes au total','1 personne au total','1 personne au total']);
  invitations[2].click();assert.equal(ui.elements.get('#guest-filter').value,'couple');assert.equal(ui.elements.get('#guest-rows').children.length,1);
  visits[1].click();assert.equal(ui.elements.get('#guest-filter').value,'opened');assert.equal(ui.elements.get('#guest-rows').children.length,1);assert.equal(ui.elements.get('#guest-rows').children[0].children[0].textContent,'Aline · 2 personnes');
  ui.elements.get('#visit-overview').children[1].click();assert.equal(ui.elements.get('#guest-filter').value,'all');

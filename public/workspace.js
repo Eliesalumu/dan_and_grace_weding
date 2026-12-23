@@ -79,7 +79,7 @@ function renderGuestOverview(filter,visits,visited){
  const groups=[['#invitation-overview',[
   ['active','Invitations actives',active.length,persons(people(active))+' au total'],['individual','Invitations individuelles',count(g=>!g.partnerName),persons(people(active.filter(g=>!g.partnerName)))],['couple','Invitations pour couples',count(g=>!!g.partnerName),persons(people(active.filter(g=>g.partnerName)))]
  ]],['#response-overview',[
-  ['confirmed','Présence confirmée',count(g=>g.rsvp==='confirmed')],['pending','En attente de réponse',count(g=>g.rsvp==='pending')],['declined','Ne viendront pas',count(g=>g.rsvp==='declined')]
+  ['confirmed','Invitations confirmées',count(g=>g.rsvp==='confirmed'),persons(people(active.filter(g=>g.rsvp==='confirmed')))+' au total'],['pending','Invitations en attente',count(g=>g.rsvp==='pending'),persons(people(active.filter(g=>g.rsvp==='pending')))+' au total'],['declined','Invitations déclinées',count(g=>g.rsvp==='declined'),persons(people(active.filter(g=>g.rsvp==='declined')))+' au total']
  ]],['#visit-overview',[
   ['viewed','Lien consulté',visitData?count(g=>visited(visits.get(g.id))):null],['opened','Portes ouvertes',visitData?count(g=>!!visits.get(g.id)?.opens):null],['unviewed','Lien pas encore consulté',visitData?count(g=>!visited(visits.get(g.id))):null]
  ]]];
