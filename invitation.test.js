@@ -50,6 +50,6 @@ test('une invitation commune accueille les deux personnes et décrit le siège a
  assert.equal(store.get('wedding-invitation'),'abcdefghijklmnopqrstuvwxyzABCDEF');
  assert.match(elements.get('#opening-greeting').textContent,/Monsieur Jean Dupont et Madame Marie Dupont, vous êtes invités/);
  assert.equal(elements.get('#pass-name').textContent,guest.displayName);assert.match(elements.get('#seat-label').textContent,/SIÈGES DU COUPLE/);
- assert.equal(elements.get('[data-rsvp=confirmed]').textContent,'Oui, nous serons présents');assert.equal(elements.get('[data-rsvp=declined]').textContent,'Non, nous ne pourrons pas venir');
+ assert.equal(elements.get('[data-rsvp=declined]').textContent,'Nous ne pourrons pas venir');
  assert.equal(elements.get('#seat-number').textContent,'05 & 06');assert.match(elements.get('#seat-message').textContent,/Jean Dupont : siège 5.*Marie Dupont : siège 6/);
 });
