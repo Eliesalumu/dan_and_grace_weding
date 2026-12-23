@@ -413,6 +413,14 @@ const server = http.createServer(async (req,res)=>{
     if(!result.changes)return send(res,409,{error:'Cette personne est déjà arrivée.',guest:publicGuest(g)});
     await audit(role,'arrivée',g.id);return send(res,200,publicGuest(g));
    }
+   if(route==='/api/staff/undo-checkin' && method==='POST'){
+    const x=await body(req),id=clean(x.id);
+    const result=await db.prepare('UPDATE guests SET arrived_at=NULL,seated_at=NULL WHERE id=? AND arrived_at IS NOT NULL AND revoked=0').run(id);
+    const g=await db.prepare('SELECT * FROM guests WHERE id=?').get(id);
+    if(!g||g.revoked)return send(res,404,{error:'Invitation inconnue ou révoquée.'});
+    if(!result.changes)return send(res,409,{error:'Aucune arrivée à annuler.',guest:publicGuest(g)});
+    await audit(role,'annulation arrivée',id+': scan effectué par erreur');return send(res,200,publicGuest(g));
+   }
    if(route==='/api/staff/seated' && method==='POST'){
     const x=await body(req),id=clean(x.id);
      const result=await db.prepare('UPDATE guests SET seated_at=? WHERE id=? AND revoked=0 AND arrived_at IS NOT NULL AND table_name IS NOT NULL AND seat IS NOT NULL AND (partner_name IS NULL OR partner_seat IS NOT NULL) AND seated_at IS NULL').run(now(),id);

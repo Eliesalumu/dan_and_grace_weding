@@ -71,18 +71,30 @@ function showArrivalResult(g,alreadyArrived=false){
  $('#arrival-status').textContent=g.seatedAt?(g.partnerName?'Couple indiqué comme installé':'Invité installé à sa place'):g.table&&g.seat?(g.partnerName&&g.partnerSeat?g.name+' : siège '+g.seat+' · '+g.partnerName+' : siège '+g.partnerSeat:g.partnerName?'Le siège de la deuxième personne reste à attribuer.':'À accompagner à sa place'):'Aucune place attribuée : contactez l’organisation.';
  $('#arrival-rsvp').textContent=({confirmed:'Présence confirmée',pending:'Réponse en attente',declined:'Avait indiqué ne pas venir'}[g.rsvp]||'');
  const button=$('#arrival-seated');button.hidden=!!g.seatedAt||!g.table||!g.seat||(g.partnerName&&!g.partnerSeat);button.disabled=false;
+ $('#arrival-undo').hidden=false;$('#arrival-undo').disabled=false;
  $('#arrival-result').scrollIntoView?.({behavior:'smooth',block:'nearest'});
 }
-function showArrivalError(message){arrivalGuest=null;$('#arrival-result').hidden=false;$('#arrival-result').classList.add('arrival-error');$('#arrival-title').textContent='Pass non validé';$('#arrival-name').textContent='';$('#arrival-table').textContent='—';$('#arrival-seat').textContent='—';$('#arrival-status').textContent=message;$('#arrival-rsvp').textContent='';$('#arrival-seated').hidden=true}
+function showArrivalError(message){arrivalGuest=null;$('#arrival-result').hidden=false;$('#arrival-result').classList.add('arrival-error');$('#arrival-title').textContent='Pass non validé';$('#arrival-name').textContent='';$('#arrival-table').textContent='—';$('#arrival-seat').textContent='—';$('#arrival-status').textContent=message;$('#arrival-rsvp').textContent='';$('#arrival-seated').hidden=true;$('#arrival-undo').hidden=true}
 async function checkin(g,ask=true){
  if(ask&&!confirm('Confirmer l’arrivée de '+g.name+' ?'))return;
  try{const arrived=await api('/api/staff/checkin',{method:'POST',body:JSON.stringify({id:g.id})});showArrivalResult(arrived);showMessage('Arrivée enregistrée pour '+arrived.name+'.');try{await refresh()}catch{showMessage('Arrivée enregistrée. Actualisez la liste pour la mettre à jour.')}}
  catch(error){if(error.data?.guest?.arrivedAt){showArrivalResult(error.data.guest,true);showMessage('Cette arrivée avait déjà été enregistrée.')}else{showArrivalError(error.message||'Impossible d’enregistrer l’arrivée.');showMessage(error.message||'Impossible d’enregistrer l’arrivée.')}}
 }
 $('#arrival-seated').addEventListener('click',async()=>{
- if(!arrivalGuest)return;const button=$('#arrival-seated');button.disabled=true;
+ if(!arrivalGuest)return;const button=$('#arrival-seated');button.disabled=true;$('#arrival-undo').disabled=true;
  try{const placed=await api('/api/staff/seated',{method:'POST',body:JSON.stringify({id:arrivalGuest.id})});showArrivalResult(placed,true);$('#arrival-title').textContent='Invité installé';showMessage('Installation enregistrée pour '+placed.name+'.');try{await refresh()}catch{showMessage('Installation enregistrée. Actualisez la liste pour la mettre à jour.')}}
- catch(error){if(error.data?.guest?.seatedAt){showArrivalResult(error.data.guest,true);$('#arrival-title').textContent='Invité déjà installé'}else{button.disabled=false;$('#arrival-status').textContent=error.message||'Impossible d’enregistrer l’installation.'}}
+ catch(error){if(error.data?.guest?.seatedAt){showArrivalResult(error.data.guest,true);$('#arrival-title').textContent='Invité déjà installé'}else{button.disabled=false;$('#arrival-undo').disabled=false;$('#arrival-status').textContent=error.message||'Impossible d’enregistrer l’installation.'}}
+});
+$('#arrival-undo').addEventListener('click',async()=>{
+ if(!arrivalGuest)return;const g=arrivalGuest;
+ if(!confirm('Annuler l’arrivée de '+guestName(g)+' ?'+(g.partnerName?' Cette invitation concerne les deux personnes.':'')+(g.seatedAt?' L’installation enregistrée sera également annulée.':'')))return;
+ const button=$('#arrival-undo');button.disabled=true;$('#arrival-seated').disabled=true;
+ try{
+  await api('/api/staff/undo-checkin',{method:'POST',body:JSON.stringify({id:g.id})});
+  arrivalGuest=null;button.hidden=true;$('#arrival-seated').hidden=true;
+  $('#arrival-title').textContent='Arrivée annulée';$('#arrival-status').textContent='Cette invitation pourra être scannée à nouveau.';showMessage('Arrivée annulée pour '+guestName(g)+'.');
+  try{await refresh()}catch{showMessage('Arrivée annulée. Actualisez la liste pour la mettre à jour.')}
+ }catch(error){button.disabled=false;$('#arrival-seated').disabled=false;$('#arrival-status').textContent=error.message||'Impossible d’annuler l’arrivée.'}
 });
 $('#arrival-next').addEventListener('click',()=>{$('#arrival-result').hidden=true;arrivalGuest=null;$('#scan-open').click()});
 let createTables=[],createTablesReady=false;

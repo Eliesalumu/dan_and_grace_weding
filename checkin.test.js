@@ -18,6 +18,11 @@ test('accueil, installation et modifications respectent les états des invités'
  r=await call('/api/staff/checkin',json('POST',{id},staff));assert.equal(r.status,409);assert.ok((await r.json()).guest.arrivedAt);
  r=await call('/api/staff/seated',json('POST',{id},staff));assert.equal(r.status,200);assert.ok((await r.json()).seatedAt);
  r=await call('/api/staff/seated',json('POST',{id},staff));assert.equal(r.status,409);assert.ok((await r.json()).guest.seatedAt);
+ assert.equal((await call('/api/staff/undo-checkin',json('POST',{id}))).status,401);
+ r=await call('/api/staff/undo-checkin',json('POST',{id},staff));assert.equal(r.status,200);const undone=await r.json();assert.equal(undone.arrivedAt,null);assert.equal(undone.seatedAt,null);
+ assert.equal((await call('/api/staff/undo-checkin',json('POST',{id},staff))).status,409);
+ assert.equal((await call('/api/staff/checkin',json('POST',{id},staff))).status,200);
+ assert.equal((await call('/api/staff/seated',json('POST',{id},staff))).status,200);
  assert.equal((await call('/api/admin/guest',json('PUT',{id,name:'Nom corrigé',table:'France',seat:4},admin))).status,200);
  let me=await (await call('/api/me',{headers:invite})).json();assert.equal(me.guest.name,'Nom corrigé');assert.ok(me.guest.seatedAt);
  assert.equal((await call('/api/admin/guest',json('PUT',{id,name:'Nom corrigé',table:'France',seat:5},admin))).status,200);

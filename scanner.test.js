@@ -33,6 +33,12 @@ test('un nouveau scan montre l’arrivée déjà enregistrée sans la compter un
  assert.equal(ui.elements.get('#arrival-title').textContent,'Arrivée déjà enregistrée');assert.equal(ui.elements.get('#arrival-seat').textContent,'3');
  assert.equal(ui.calls.filter(x=>x.url==='/api/staff/checkin').length,0);
 });
+test('le protocole peut annuler une arrivée depuis le résultat du scan',async()=>{
+ const ui=setup('#pass=pass123',{arrivedAt:'2026-12-27T18:00:00Z',seatedAt:'2026-12-27T18:05:00Z'});const form=ui.elements.get('#login');await form.submit({preventDefault(){},currentTarget:form});
+ assert.equal(ui.elements.get('#arrival-undo').hidden,false);await ui.elements.get('#arrival-undo').click();
+ assert.equal(JSON.parse(ui.calls.find(x=>x.url==='/api/staff/undo-checkin').options.body).id,'guest-1');
+ assert.equal(ui.elements.get('#arrival-title').textContent,'Arrivée annulée');assert.equal(ui.elements.get('#arrival-undo').hidden,true);assert.equal(ui.elements.get('#arrival-seated').hidden,true);
+});
 test('la création de table fonctionne après la fin de l’événement de soumission',async()=>{
  const ui=setup(),form=ui.elements.get('#table-form');const event={preventDefault(){},currentTarget:form};
  const done=form.submit(event);event.currentTarget=null;await done;

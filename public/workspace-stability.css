@@ -9,6 +9,8 @@ html,body.workspace{width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip}
 .workspace .guest-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:24px;align-items:start}
 .workspace .guest-filters .search-label{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;gap:9px;min-width:0;max-width:none;margin:0;line-height:1.4}
 .workspace .guest-filters input,.workspace .guest-filters select{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:48px;margin:0}
+.workspace .arrival-actions .arrival-undo{border-color:#a76452;color:#7d3828}
+.workspace .arrival-actions .arrival-undo[hidden]{display:none}
 
 @media(max-width:760px){
  .workspace input:not([type="checkbox"]),.workspace select,.workspace textarea{font-size:16px!important}
