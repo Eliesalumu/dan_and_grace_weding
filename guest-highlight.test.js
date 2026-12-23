@@ -1,0 +1,23 @@
+const {test,after}=require('node:test');
+const assert=require('node:assert/strict');
+process.env.WEDDING_DB=':memory:';
+const server=require('./server');
+after(()=>server.close());
+test('le repère WhatsApp reste attaché à la seule invitation concernée',async()=>{
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const base='http://127.0.0.1:'+server.address().port;
+ const request=(path,options={})=>fetch(base+path,{...options,headers:{'Content-Type':'application/json',...options.headers}});
+ const login=await request('/api/login',{method:'POST',body:JSON.stringify({role:'admin',password:'admin-demo'})});
+ const cookie=login.headers.get('set-cookie').split(';')[0],headers={Cookie:cookie};
+ const create=async(name,highlightWhatsapp)=>request('/api/admin/guests',{method:'POST',headers,body:JSON.stringify({name,title:'mr',invitationType:'individual',highlightWhatsapp})});
+ assert.equal((await create('Invité marqué',true)).status,201);
+ assert.equal((await create('Invité ordinaire',false)).status,201);
+ const guests=await (await request('/api/staff/guests',{headers})).json();
+ assert.equal(guests.find(g=>g.name==='Invité marqué').highlightWhatsapp,true);
+ assert.equal(guests.find(g=>g.name==='Invité ordinaire').highlightWhatsapp,false);
+ assert.equal((await request('/api/admin/import-capabilities')).status,401);
+ assert.equal((await request('/api/admin/whatsapp-targets',{method:'POST',body:JSON.stringify({targets:[{table:'Chine',name:'l’honorable Freddy'}]})})).status,401);
+ const registered=await request('/api/admin/whatsapp-targets',{method:'POST',headers,body:JSON.stringify({targets:[{table:'Chine',name:'l’honorable Freddy'}]})});assert.equal(registered.status,200);
+ const marked=await request('/api/admin/guests',{method:'POST',headers,body:JSON.stringify({name:'Hon. Freddy',title:'mr',invitationType:'couple',partnerName:'Freddy',partnerTitle:'mme',table:'Chine',seat:1,partnerSeat:2})});assert.equal(marked.status,201);assert.equal((await marked.json()).guest.highlightWhatsapp,true);
+ const other=await request('/api/admin/guests',{method:'POST',headers,body:JSON.stringify({name:'Hon. Freddy',title:'mr',invitationType:'individual',table:'Belgique',seat:1})});assert.equal(other.status,201);assert.equal((await other.json()).guest.highlightWhatsapp,false);
+});
