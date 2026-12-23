@@ -91,10 +91,12 @@ test('le raccourci affiche seulement les invitations WhatsApp repérées',async(
  ui.elements.get('#show-whatsapp-guests').click();assert.equal(ui.elements.get('#guest-rows').children.length,2);
 });
 test('les chiffres des réponses et consultations filtrent les invitations correspondantes',async()=>{
- const ui=setup('',{},{role:'admin',guests:[{id:'1',name:'Aline',rsvp:'confirmed',partnerName:'Jean'},{id:'2',name:'Benoît',rsvp:'pending'},{id:'3',name:'Claire',rsvp:'declined'}],visits:[{guest_id:'1',views:2,opens:1,last_view:'2026-12-27T18:00:00Z'},{guest_id:'2',views:1,opens:0,last_view:'2026-12-27T18:00:00Z'}]});
+ const ui=setup('',{},{role:'admin',guests:[{id:'1',name:'Aline',rsvp:'confirmed',partnerName:'Jean'},{id:'2',name:'Benoît',rsvp:'pending'},{id:'3',name:'Claire',rsvp:'declined'},{id:'4',name:'Révoqué',rsvp:'confirmed',revoked:true}],visits:[{guest_id:'1',views:2,opens:1,last_view:'2026-12-27T18:00:00Z'},{guest_id:'2',views:1,opens:0,last_view:'2026-12-27T18:00:00Z'}]});
  const form=ui.elements.get('#login');ui.elements.get('#guest-filter').value='all';await form.submit({preventDefault(){},currentTarget:form});
- const responses=ui.elements.get('#response-overview').children,visits=ui.elements.get('#visit-overview').children;
+ const invitations=ui.elements.get('#invitation-overview').children,responses=ui.elements.get('#response-overview').children,visits=ui.elements.get('#visit-overview').children;
+ assert.equal(ui.elements.get('#stats').hidden,true);assert.deepEqual(invitations.map(card=>card.children[0].textContent),['3','2','1']);assert.deepEqual(invitations.map(card=>card.children[2].textContent),['4 personnes au total','2 personnes','2 personnes']);
  assert.deepEqual(responses.map(card=>card.children[0].textContent),['1','1','1']);assert.deepEqual(visits.map(card=>card.children[0].textContent),['2','1','1']);
+ invitations[2].click();assert.equal(ui.elements.get('#guest-filter').value,'couple');assert.equal(ui.elements.get('#guest-rows').children.length,1);
  visits[1].click();assert.equal(ui.elements.get('#guest-filter').value,'opened');assert.equal(ui.elements.get('#guest-rows').children.length,1);assert.equal(ui.elements.get('#guest-rows').children[0].children[0].textContent,'Aline · 2 personnes');
  ui.elements.get('#visit-overview').children[1].click();assert.equal(ui.elements.get('#guest-filter').value,'all');
 });
