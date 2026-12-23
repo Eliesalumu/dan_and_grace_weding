@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s);
 const api=async(url,options={})=>{const response=await fetch(url,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const data=await response.json();if(!response.ok){const error=new Error(data.error||'Une erreur est survenue.');error.data=data;error.status=response.status;throw error}return data};
-let role='',guests=[],stream,scanning=false,visitData={siteViews:0,visits:[]};
+let role='',guests=[],stream,scanning=false,visitData=null;
 let scanGeneration=0,pendingPass='';
 if(location.hash.startsWith('#pass=')){
  try{pendingPass=new URLSearchParams(location.hash.slice(1)).get('pass')||'';if(pendingPass)sessionStorage.setItem('wedding-pass-to-check',pendingPass)}catch{}
@@ -38,7 +38,7 @@ function node(tag,text,cls){const el=document.createElement(tag);el.textContent=
 function action(label,fn){const b=node('button',label);b.type='button';b.addEventListener('click',fn);return b}
 function showMessage(text){$('#guest-message').textContent=text}
 async function refresh(){
- guests=await api('/api/staff/guests');if(role==='admin'){try{visitData=await api('/api/admin/visits')}catch{visitData={siteViews:0,visits:[]}}}renderStats();renderGuests();
+ guests=await api('/api/staff/guests');if(role==='admin'){try{visitData=await api('/api/admin/visits')}catch{visitData=null}}renderStats();renderGuests();
 }
 let experienceOpen=false;
 async function loadExperience(){try{const state=await api('/api/admin/experience');experienceOpen=state.open;renderExperience()}catch(error){$('#experience-status').textContent=error.message;$('#experience-toggle').disabled=true}}
@@ -48,10 +48,11 @@ function renderStats(){const count=items=>items.reduce((n,g)=>n+(g.guestCount||1
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function renderGuests(){
  const q=norm($('#search').value.trim());const tbody=$('#guest-rows');tbody.replaceChildren();
- const filter=$('#guest-filter').value,visits=new Map(visitData.visits.map(v=>[v.guest_id,v]));const filtered=guests.filter(g=>{const v=visits.get(g.id);return norm(guestName(g)).includes(q)&&(filter==='all'||(filter==='highlighted'&&g.highlightWhatsapp)||(['confirmed','pending','declined'].includes(filter)&&g.rsvp===filter)||(filter==='viewed'&&v?.views)||(filter==='opened'&&v?.opens)||(filter==='unviewed'&&!v?.views))});$('#whatsapp-guest-count').textContent='('+guests.filter(g=>g.highlightWhatsapp&&!g.revoked).length+')';$('#show-whatsapp-guests').setAttribute('aria-pressed',String(filter==='highlighted'));$('#visit-summary').textContent=role==='admin'?visitData.siteViews+' visites de la page d’accueil · '+visitData.visits.filter(v=>v.views).length+' invitations consultées · '+visitData.visits.filter(v=>v.opens).length+' invitations ouvertes · '+filtered.length+' invitation(s) affichée(s)':'';
+ const filter=$('#guest-filter').value,visits=new Map((visitData?.visits||[]).map(v=>[v.guest_id,v]));const visited=v=>!!(v?.views||v?.opens);const filtered=guests.filter(g=>{const v=visits.get(g.id);return norm(guestName(g)).includes(q)&&(filter==='all'||(filter==='highlighted'&&g.highlightWhatsapp)||(['confirmed','pending','declined'].includes(filter)&&g.rsvp===filter)||(filter==='viewed'&&visitData&&visited(v))||(filter==='opened'&&visitData&&v?.opens)||(filter==='unviewed'&&visitData&&!visited(v)))});$('#whatsapp-guest-count').textContent='('+guests.filter(g=>g.highlightWhatsapp&&!g.revoked).length+')';$('#show-whatsapp-guests').setAttribute('aria-pressed',String(filter==='highlighted'));$('#visit-summary').textContent=filtered.length+' invitation'+(filtered.length===1?'':'s')+' affichée'+(filtered.length===1?'':'s')+'.';
+ if(role==='admin')renderGuestOverview(filter,visits,visited);
  filtered.forEach(g=>{
   const seats=g.partnerName?g.seat+' & '+(g.partnerSeat||'—'):g.seat;const tr=document.createElement('tr');tr.append(node('td',guestName(g)+(g.partnerName?' · 2 personnes':'')),node('td',g.revoked?'Révoqué':({pending:'En attente',confirmed:'Confirmé',declined:'Décliné'}[g.rsvp])),node('td',g.table?g.table+' · siège'+(g.partnerName?'s ':' ')+seats+(g.seatedAt?' · Installé(e)':''):'Sans place attribuée'),node('td',g.arrivedAt?new Date(g.arrivedAt).toLocaleString('fr-FR'):'Pas encore arrivé'));
-  if(role==='admin'){const v=visits.get(g.id),note=document.createElement('small');note.className='guest-visit';note.textContent=v?.views?'Consultée '+v.views+' fois'+(v.opens?' · ouverte '+v.opens+' fois':'')+' · dernière visite '+new Date(v.last_view).toLocaleString('fr-FR'):'Invitation non consultée';tr.firstChild.append(note)}
+  if(role==='admin'){const v=visits.get(g.id),note=document.createElement('small');note.className='guest-visit';note.textContent=!visitData?'Suivi des consultations indisponible':visited(v)?'Consultée'+(v?.views?' '+v.views+' fois':'')+(v?.opens?' · portes ouvertes '+v.opens+' fois':' · portes pas encore ouvertes')+(v?.last_view?' · dernière consultation '+new Date(v.last_view).toLocaleString('fr-FR'):''):'Invitation non consultée';tr.firstChild.append(note)}
   const td=document.createElement('td');
   if(!g.revoked&&!g.arrivedAt)td.append(action('Confirmer l’arrivée',()=>checkin(g)));
   if(!g.revoked&&g.arrivedAt)td.append(action('Voir l’accueil',()=>showArrivalResult(g,true)));
@@ -63,6 +64,16 @@ function renderGuests(){
    if(!g.revoked)td.append(action('Révoquer',async()=>{if(!confirm('Révoquer cette invitation et son pass ?'))return;await api('/api/admin/revoke',{method:'POST',body:JSON.stringify({id:g.id})});showMessage('Invitation révoquée.');await refresh()}));
   }tr.append(td);tbody.append(tr)
  });if(!filtered.length){const tr=document.createElement('tr'),td=node('td','Aucun invité trouvé.');td.colSpan=5;tr.append(td);tbody.append(tr)}
+}
+function renderGuestOverview(filter,visits,visited){
+ const count=predicate=>guests.filter(predicate).length;
+ const groups=[['#response-overview',[
+  ['confirmed','Présence confirmée',count(g=>g.rsvp==='confirmed')],['pending','En attente de réponse',count(g=>g.rsvp==='pending')],['declined','Ne viendront pas',count(g=>g.rsvp==='declined')]
+ ]],['#visit-overview',[
+  ['viewed','Lien consulté',visitData?count(g=>visited(visits.get(g.id))):null],['opened','Portes ouvertes',visitData?count(g=>!!visits.get(g.id)?.opens):null],['unviewed','Pas encore consulté',visitData?count(g=>!visited(visits.get(g.id))):null]
+ ]]];
+ for(const [selector,items] of groups){const container=$(selector);container.replaceChildren();for(const [value,label,total] of items){const button=node('button','','guest-overview-card');button.type='button';button.disabled=total===null;button.setAttribute('aria-pressed',String(filter===value));button.append(node('strong',total===null?'—':String(total)),node('span',label));button.addEventListener('click',()=>{$('#search').value='';$('#guest-filter').value=filter===value?'all':value;renderGuests();$('#guest-filter').scrollIntoView?.({behavior:'smooth',block:'nearest'})});container.append(button)}}
+ $('#visit-overview-note').textContent=visitData?'Le lien a été consulté lorsque la page a chargé. Les portes sont ouvertes lorsque l’invité les a fait glisser. Une même invitation peut apparaître dans les deux chiffres.':'Suivi des consultations indisponible. Actualisez la page pour réessayer.';
 }
 $('#show-whatsapp-guests').addEventListener('click',()=>{const filter=$('#guest-filter');filter.value=filter.value==='highlighted'?'all':'highlighted';$('#search').value='';renderGuests()});
 $('#search').addEventListener('input',renderGuests);$('#guest-filter').addEventListener('change',renderGuests);

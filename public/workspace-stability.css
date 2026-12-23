@@ -16,6 +16,18 @@ html,body.workspace{width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip}
 .workspace .experience-control strong{color:#344d3b;font-size:14px}
 .workspace .experience-control p{margin:6px 0 0;color:#526353;font-size:12px;line-height:1.5}
 .workspace .experience-control .button{min-height:44px}
+.workspace .guest-overview{margin:24px 0 0;padding:22px;background:#f8f6f1;border:1px solid #e2d9ca}
+.workspace .guest-overview[hidden]{display:none}
+.workspace .guest-overview-heading h3{margin:0;color:#304535;font:500 25px var(--serif)}
+.workspace .guest-overview-heading p,.workspace .guest-overview-note{margin:7px 0 0;color:#675f53;font-size:12px;line-height:1.5}
+.workspace .guest-overview h4{margin:20px 0 9px;color:#5f5548;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.workspace .guest-overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.workspace .guest-overview-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;min-height:84px;padding:13px 15px;text-align:left;border:1px solid #ddd5c8;border-radius:6px;background:#fff;color:#304535;cursor:pointer}
+.workspace .guest-overview-card strong{font:500 30px/1 var(--serif)}
+.workspace .guest-overview-card span{font-size:12px;font-weight:650;line-height:1.3}
+.workspace .guest-overview-card[aria-pressed=true]{border-color:#456b4c;background:#eaf2e8;box-shadow:inset 0 0 0 1px #456b4c}
+.workspace .guest-overview-card:disabled{opacity:.55;cursor:default}
+.workspace .guest-overview-card:focus-visible{outline:3px solid #bd9761;outline-offset:2px}
 
 @media(max-width:760px){
  .workspace input:not([type="checkbox"]),.workspace select,.workspace textarea{font-size:16px!important}
@@ -42,6 +54,8 @@ html,body.workspace{width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip}
  .workspace .drinks-list-head label{display:grid;flex:none;min-width:0;width:100%;gap:8px}
  .workspace .drinks-list-head input,.workspace .drinks-list-head select{box-sizing:border-box;width:100%;min-width:0;min-height:48px;margin:0}
  .workspace .guest-filters{grid-template-columns:minmax(0,1fr);row-gap:24px}
+ .workspace .guest-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .workspace .guest-overview{padding:18px 14px}
 }
 
 @media(max-width:420px){
