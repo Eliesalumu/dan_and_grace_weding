@@ -214,3 +214,6 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip}
 
 /* Un QR assez grand et entouré de blanc pour le scan sur téléphone. */
 .pass-panel .pass{width:min(100%,340px);max-width:340px;padding:20px}.pass-panel .pass img{width:100%;height:auto}.pass-panel .download{padding:15px 20px;background:#f2dfbb;color:#263d2f;border:0;border-radius:5px;font-size:12px}
+
+/* Le contact concerne un autre evenement et reste explicite sur mobile. */
+.whatsapp-contact-copy{max-width:180px}.whatsapp-contact-copy strong{white-space:normal;line-height:1.25}@media(max-width:350px){.whatsapp-contact-copy{max-width:155px}.whatsapp-contact-copy small{display:block;font-size:7px}}
