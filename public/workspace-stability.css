@@ -11,6 +11,11 @@ html,body.workspace{width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip}
 .workspace .guest-filters input,.workspace .guest-filters select{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:48px;margin:0}
 .workspace .arrival-actions .arrival-undo{border-color:#a76452;color:#7d3828}
 .workspace .arrival-actions .arrival-undo[hidden]{display:none}
+.workspace .experience-control{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:24px 0;padding:18px 20px;background:#eff5ec;border:1px solid #c6d6bf}
+.workspace .experience-control[hidden]{display:none}
+.workspace .experience-control strong{color:#344d3b;font-size:14px}
+.workspace .experience-control p{margin:6px 0 0;color:#526353;font-size:12px;line-height:1.5}
+.workspace .experience-control .button{min-height:44px}
 
 @media(max-width:760px){
  .workspace input:not([type="checkbox"]),.workspace select,.workspace textarea{font-size:16px!important}

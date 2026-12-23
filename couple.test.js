@@ -16,7 +16,7 @@ test('invitations nominatives individuelles et en couple, conservation et renouv
  const guest={Authorization:'Bearer '+invitation.token};
  const me=await (await call('/api/me',{headers:guest})).json();assert.equal(me.guest.partnerName,'Marie Dupont');assert.equal(me.guest.title,'mr');assert.equal(me.guest.seat,5);assert.equal(me.guest.partnerSeat,6);
  r=await call('/api/admin/guests',json('POST',{name:'Siège occupé',title:'mr',invitationType:'individual',table:'France',seat:6},admin));assert.equal(r.status,409);
- r=await call('/i/monsieur-jean-dupont-et-madame-marie-dupont');assert.equal(r.status,200);const html=await r.text();assert.match(html,/src="\/invitation\.js"/);assert.match(html,/href="\/invitation\.css"/);
+ r=await call('/i/monsieur-jean-dupont-et-madame-marie-dupont');assert.equal(r.status,200);const html=await r.text();assert.match(html,/src="\/invitation\.js(?:\?[^\"]+)?"/);assert.match(html,/href="\/invitation\.css"/);
  assert.equal((await call('/api/admin/invitation-link',json('POST',{id:invitation.guest.id},staff))).status,403);
  r=await call('/api/admin/invitation-link',json('POST',{id:invitation.guest.id},admin));assert.equal(r.status,200);assert.equal((await r.json()).token,invitation.token);
  assert.equal((await call('/api/admin/guestbook-access',json('PUT',{manual:true},admin))).status,200);

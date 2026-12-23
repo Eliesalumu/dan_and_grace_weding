@@ -25,6 +25,7 @@
  setInterval(()=>{if(!opened&&document.visibilityState!=='hidden')refresh()},30000);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!opened)refresh()});
  document.addEventListener('wedding:arrival',()=>{if(!opened)refresh()});
+ document.addEventListener('wedding:experience-closed',()=>{opened=false;details.hidden=true;refresh()});
  form.addEventListener('submit',async event=>{
   event.preventDefault();if(!field.value.trim()){status.textContent='\u00c9crivez quelques mots avant d\u2019envoyer.';field.focus();return}
   button.disabled=true;field.disabled=true;status.textContent='Enregistrement\u2026';

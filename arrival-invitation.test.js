@@ -25,7 +25,16 @@ test('un QR scann\u00e9 enregistre l\u2019arriv\u00e9e et actualise l\u2019invit
  const qr=jsQR(new Uint8ClampedArray(png.data),png.width,png.height);assert.ok(qr);
  const pass=new URLSearchParams(new URL(qr.data).hash.slice(1)).get('pass');
  const resolve=await post('/api/staff/resolve',{token:pass},cookie),guest=await resolve.json();assert.equal(resolve.status,200);assert.equal(guest.id,invitation.guest.id);
+ const unauthorized=await call('/api/admin/experience',{method:'PUT',body:JSON.stringify({open:true})});assert.equal(unauthorized.status,401);
+ const enable=await call('/api/admin/experience',{method:'PUT',headers:{Cookie:cookie},body:JSON.stringify({open:true})});assert.equal(enable.status,200);
+ const auth={Authorization:'Bearer '+invitation.token};let state=await (await call('/api/me',{headers:auth})).json();assert.equal(state.guest.arrivedAt,null);assert.equal(state.guest.experienceOpen,true);
+ polling();for(let i=0;i<30&&!elements.get('#rsvp-prompt').hidden;i++)await new Promise(resolve=>setTimeout(resolve,50));assert.equal(elements.get('#rsvp-prompt').hidden,true);
+ assert.equal((await call('/api/drinks',{headers:auth})).status,200);
+ assert.equal((await call('/api/guestbook',{headers:auth})).status,200);
+ assert.equal((await call('/api/drinks',{method:'PUT',headers:auth,body:JSON.stringify({person:'primary',drink:'Eau'})})).status,200);
+ let service=await (await call('/api/staff/drinks',{headers:{Cookie:cookie}})).json();assert.ok(service.people.some(person=>person.id===guest.id&&person.orders.length));
  const checkin=await post('/api/staff/checkin',{id:guest.id},cookie);assert.equal(checkin.status,200);
- polling();for(let i=0;i<30&&!elements.get('#rsvp-prompt').hidden;i++)await new Promise(resolve=>setTimeout(resolve,50));
- assert.equal(elements.get('#rsvp-prompt').hidden,true);assert.equal(arrivals,1);
+ state=await (await call('/api/me',{headers:auth})).json();assert.ok(state.guest.arrivedAt);
+ assert.equal((await call('/api/admin/experience',{method:'PUT',headers:{Cookie:cookie},body:JSON.stringify({open:false})})).status,200);
+ polling();await new Promise(resolve=>setTimeout(resolve,50));assert.equal(elements.get('#rsvp-prompt').hidden,true);assert.equal(arrivals,1);
 });

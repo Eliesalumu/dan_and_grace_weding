@@ -4,7 +4,7 @@ if(location.hash.startsWith('#invitation=')||(/^\/i\//.test(location.pathname)&&
  history.replaceState(null,'',location.pathname);
 }
 const api=async(url,options={})=>{const token=sessionStorage.getItem('wedding-invitation');const response=await fetch(url,{...options,headers:{'Content-Type':'application/json',Authorization:'Bearer '+(token||''),...(options.headers||{})}});const data=await response.json();if(!response.ok)throw Error(data.error||'Une erreur est survenue.');return data};
-let eventData;
+let eventData,experienceWasOpen=false;
 const trackVisit=kind=>api('/api/visit',{method:'POST',body:JSON.stringify({kind})}).catch(()=>{});
 let openingStarted=false;
 let doorSoundPrimed=false;
@@ -45,7 +45,7 @@ opener.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventD
 const statusText=status=>({pending:'Votre réponse est en attente.',confirmed:'Votre présence est confirmée. Nous avons hâte de vous retrouver !',declined:'Votre réponse a bien été enregistrée.'}[status]);
 async function initialize(){
  try{
-  const data=await api('/api/me'),g=data.guest;eventData=data.event;trackVisit('view');
+  const data=await api('/api/me'),g=data.guest;eventData=data.event;experienceWasOpen=!!g.experienceOpen;trackVisit('view');
   const firstname=g.name.trim().split(' ')[0],recipient=g.displayName||g.name,personalName=(g.title||g.partnerName)?recipient:firstname;$('#opening-greeting').textContent=g.partnerName?recipient+', vous êtes invités à partager notre bonheur.':g.title?recipient+', '+(g.title==='mme'?'vous êtes invitée':'vous êtes invité')+' à partager notre bonheur.':firstname+', cette invitation est pour vous.';$('#guest-first').textContent=personalName+'.';if(g.title||g.partnerName)$('#guest-first').classList.add('full-recipient');$('#guest-message').textContent=eventData.message;$('#pass-name').textContent=recipient;
   const day=value=>value&&Number.isFinite(Date.parse(value))?new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Kinshasa'}).format(new Date(value)):'',time=value=>value&&Number.isFinite(Date.parse(value))?new Intl.DateTimeFormat('fr-FR',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Africa/Kinshasa'}).format(new Date(value)).replace(':','h'):'';
   $('#program-date').textContent=day(eventData.date);$('#church-time').textContent=[time(eventData.churchStart),time(eventData.churchEnd)].filter(Boolean).join(' — ');$('#church-place').textContent=eventData.churchVenue||'';$('#church-address').textContent=eventData.churchAddress||'';$('#church-city').textContent=eventData.churchCity||'';$('#church-reference').textContent=eventData.churchReference||'';$('#evening-time').textContent=[time(eventData.date),eventData.eveningEnd].filter(Boolean).join(' — ');$('#evening-program-place').textContent=eventData.venue||'';
@@ -54,7 +54,7 @@ async function initialize(){
   if(eventData.addressNote){$('#event-note').textContent=eventData.addressNote;$('#event-note-details').hidden=false}
   try{const map=new URL(eventData.mapUrl);if(map.protocol==='https:'){$('#event-map').href=map.href;$('#event-map').hidden=false}}catch{}
   try{const map=new URL(eventData.churchMapUrl);if(map.protocol==='https:'){$('#church-map').href=map.href;$('#church-map').hidden=false}}catch{}
-  $('#rsvp-prompt').hidden=!!g.arrivedAt;$('#rsvp-status').textContent=statusText(g.rsvp);if(g.partnerName)document.querySelector('[data-rsvp=declined]').textContent='Nous ne pourrons pas venir'
+  $('#rsvp-prompt').hidden=!!(g.arrivedAt||g.experienceOpen);$('#rsvp-status').textContent=statusText(g.rsvp);if(g.partnerName)document.querySelector('[data-rsvp=declined]').textContent='Nous ne pourrons pas venir'
   const placed=g.table&&g.seat,seatText=g.partnerName&&g.partnerSeat?String(g.seat).padStart(2,'0')+' & '+String(g.partnerSeat).padStart(2,'0'):String(g.seat||'').padStart(2,'0');$('#place-values').hidden=!placed;$('#table-name').textContent=placed?g.table:'';$('#seat-number').textContent=placed?seatText:'';$('#seat-label').textContent=g.partnerName?'SIÈGES DU COUPLE':'SIÈGE';$('#seat-message').textContent=placed?(g.partnerName&&g.partnerSeat?g.name+' : siège '+g.seat+' · '+g.partnerName+' : siège '+g.partnerSeat+'.':g.partnerName?'Le deuxième siège reste à confirmer auprès de notre équipe.':'Nous serons heureux de vous accueillir à cette place.'):'Retrouvez ici le plan de la salle.';$('#plan-label').textContent=placed?g.table+' · '+(g.partnerName&&g.partnerSeat?'SIÈGES '+String(g.seat).padStart(2,'0')+' & '+String(g.partnerSeat).padStart(2,'0'):'SIÈGE '+String(g.seat).padStart(2,'0')):'';
   document.dispatchEvent(new CustomEvent('wedding:guest',{detail:g}));
   $('#invitation').hidden=false;$('#open-envelope').disabled=false;
@@ -64,7 +64,7 @@ async function initialize(){
  }catch{sessionStorage.removeItem('wedding-invitation');$('#opening-content').hidden=true;$('#opening-error').hidden=false}
 }
 initialize();
-async function refreshArrival(){if(!sessionStorage.getItem('wedding-invitation'))return;try{const data=await api('/api/me'),prompt=$('#rsvp-prompt'),arrived=!!data.guest.arrivedAt,justArrived=arrived&&!prompt.hidden;prompt.hidden=arrived;document.dispatchEvent(new CustomEvent('wedding:guest',{detail:data.guest}));if(justArrived)document.dispatchEvent(new Event('wedding:arrival'))}catch{}}
+async function refreshArrival(){if(!sessionStorage.getItem('wedding-invitation'))return;try{const data=await api('/api/me'),prompt=$('#rsvp-prompt'),arrived=!!(data.guest.arrivedAt||data.guest.experienceOpen),justArrived=arrived&&!prompt.hidden,experienceClosed=experienceWasOpen&&!data.guest.experienceOpen;experienceWasOpen=!!data.guest.experienceOpen;prompt.hidden=arrived;document.dispatchEvent(new CustomEvent('wedding:guest',{detail:data.guest}));if(justArrived)document.dispatchEvent(new Event('wedding:arrival'));if(experienceClosed)document.dispatchEvent(new Event('wedding:experience-closed'))}catch{}}
 setInterval(()=>{if(document.visibilityState!=='hidden')refreshArrival()},10000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshArrival()});
 document.querySelectorAll('[data-rsvp]').forEach(button=>button.addEventListener('click',async()=>{const buttons=[...document.querySelectorAll('[data-rsvp]')];buttons.forEach(b=>b.disabled=true);$('#rsvp-status').textContent='Enregistrement…';try{const result=await api('/api/rsvp',{method:'PUT',body:JSON.stringify({status:button.dataset.rsvp})});$('#rsvp-status').textContent=statusText(result.status);if(result.status==='confirmed')document.dispatchEvent(new CustomEvent('wedding:confirmed'))}catch(error){$('#rsvp-status').textContent=error.message}finally{buttons.forEach(b=>b.disabled=false)}}));

@@ -27,7 +27,7 @@ const officialTableNames=['RDC','Afrique du Sud','Nigeria','Sénégal','Égypte'
 const getSetting = async key => (await db.prepare('SELECT value FROM settings WHERE key = ?').get(key))?.value;
 const setSetting = (key, value) => db.prepare('INSERT INTO settings VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key, String(value));
 const audit = (actor, action, detail) => db.prepare('INSERT INTO audit(at,actor,action,detail) VALUES(?,?,?,?)').run(now(), actor, action, detail);
-async function guestbookAccess(g){const event=JSON.parse(await getSetting('event')),manual=await getSetting('guestbook_manual_open')==='1';return guestbookPolicy(event.date,new Date(),!!g?.arrived_at,manual)}
+async function guestbookAccess(g){const event=JSON.parse(await getSetting('event')),manual=await getSetting('guestbook_manual_open')==='1',experienceOpen=await getSetting('experience_open')==='1';return guestbookPolicy(event.date,new Date(),!!g?.arrived_at,manual||experienceOpen)}
 const drinkOrdersOpen=async()=>await getSetting('drink_orders_open')!=='0';
 let passSecret;
 async function initializeDatabase(){
@@ -236,11 +236,11 @@ const server = http.createServer(async (req,res)=>{
   }
   if(route==='/api/me' && method==='GET'){
    const g=await guest(req);if(!g)return send(res,401,{error:'Invitation invalide ou révoquée.'});
-   return send(res,200,{guest:publicGuest(g),event:JSON.parse(await getSetting('event'))});
+   return send(res,200,{guest:{...publicGuest(g),experienceOpen:await getSetting('experience_open')==='1'},event:JSON.parse(await getSetting('event'))});
   }
   if(route==='/api/drinks' && (method==='GET'||method==='PUT')){
    const g=await guest(req);if(!g)return send(res,401,{error:'Invitation invalide ou révoquée.'});
-   if(!g.arrived_at)return send(res,403,{error:'Le choix de boisson sera disponible après votre arrivée.'});
+   if(!g.arrived_at&&await getSetting('experience_open')!=='1')return send(res,403,{error:'Le choix de boisson sera disponible après votre arrivée.'});
    if(method==='PUT'){
     const x=await body(req),drink=validatedDrink(x.drink);
     const targets=x.person==='both'&&g.partner_name?['primary','partner']:[x.person];
@@ -360,7 +360,7 @@ const server = http.createServer(async (req,res)=>{
     return send(res,200,all.filter(g=>!q||normalize(g.name).includes(q)).map(publicGuest));
    }
    if(route==='/api/staff/drinks' && method==='GET'){
-    const guests=await db.prepare('SELECT * FROM guests WHERE arrived_at IS NOT NULL AND revoked=0 ORDER BY table_name,name').all();
+    const guests=await db.prepare('SELECT * FROM guests WHERE revoked=0 AND (arrived_at IS NOT NULL OR EXISTS (SELECT 1 FROM drink_orders WHERE drink_orders.guest_id=guests.id)) ORDER BY table_name,name').all();
     const orders=await db.prepare('SELECT * FROM drink_orders ORDER BY ordered_at,id').all();
     return send(res,200,{menu:await drinkMenuState(true),people:guests.flatMap(g=>drinkPeople(g,orders.filter(order=>order.guest_id===g.id)).map(p=>({...p,id:g.id,table:g.table_name,seat:p.person==='primary'?g.seat:g.partner_seat}))),orderingOpen:await drinkOrdersOpen()});
    }
@@ -382,7 +382,7 @@ const server = http.createServer(async (req,res)=>{
    if(route==='/api/staff/drinks' && method==='PUT'){
     const x=await body(req),g=await db.prepare('SELECT * FROM guests WHERE id=?').get(clean(x.id)),drink=validatedDrink(x.drink);
     if(!g||g.revoked)return send(res,404,{error:'Invitation inconnue ou révoquée.'});
-    if(!g.arrived_at)return send(res,409,{error:'Enregistrez d’abord son arrivée.'});
+    if(!g.arrived_at&&await getSetting('experience_open')!=='1')return send(res,409,{error:'Enregistrez d’abord son arrivée.'});
     if(!drinkPersonExists(g,x.person)||!drink)return send(res,400,{error:'Choisissez une personne et une boisson valide.'});
     const reservation=await serializeDrinkOrder('inventory',async()=>{const stock=await reserveDrink(drink,1);if(!stock.ok)return stock;await saveDrink(g,x.person,drink);return {ok:true}});
     if(!reservation.ok)return send(res,409,{error:reservation.insufficientQuantity?'Il ne reste pas assez de cette boisson.':'Cette boisson est épuisée. Choisissez-en une autre.',...reservation});
@@ -391,7 +391,7 @@ const server = http.createServer(async (req,res)=>{
    if(route==='/api/staff/drinks/served' && method==='POST'){
      const x=await body(req),g=await db.prepare('SELECT * FROM guests WHERE id=?').get(clean(x.id)),orderId=Number(x.orderId);
     if(!g||g.revoked)return send(res,404,{error:'Invitation inconnue ou révoquée.'});
-    if(!g.arrived_at)return send(res,409,{error:'Enregistrez d’abord son arrivée.'});
+    if(!g.arrived_at&&await getSetting('experience_open')!=='1'&&!await db.prepare('SELECT id FROM drink_orders WHERE guest_id=? LIMIT 1').get(g.id))return send(res,409,{error:'Enregistrez d’abord son arrivée.'});
      if(!drinkPersonExists(g,x.person)||!Number.isInteger(orderId)||orderId<1||typeof x.served!=='boolean')return send(res,400,{error:'Choix invalide.'});
      const result=await db.prepare('UPDATE drink_orders SET served_at=? WHERE id=? AND guest_id=? AND person=?').run(x.served?now():null,orderId,g.id,x.person);
      if(!result.changes)return send(res,409,{error:'Cette commande a changé. Actualisez la liste.'});
@@ -538,6 +538,11 @@ const server = http.createServer(async (req,res)=>{
     await audit(role,'suppression table',table.name+(assigned?' · '+assigned+' placement'+(assigned>1?'s':'')+' retiré'+(assigned>1?'s':''):''));return send(res,200,{ok:true,unassigned:assigned});
    }
    if(route==='/api/admin/audit' && method==='GET')return send(res,200,await db.prepare('SELECT at,actor,action,detail FROM audit ORDER BY id DESC LIMIT 100').all());
+   if(route==='/api/admin/experience' && method==='GET')return send(res,200,{open:await getSetting('experience_open')==='1'});
+   if(route==='/api/admin/experience' && method==='PUT'){
+    const x=await body(req);if(typeof x.open!=='boolean')return send(res,400,{error:'Choix invalide.'});
+    await setSetting('experience_open',x.open?'1':'0');await audit(role,'affichage soirée',x.open?'ouvert à tous':'automatique selon arrivée');return send(res,200,{open:x.open});
+   }
    if(route==='/api/admin/guestbook-access' && method==='GET')return send(res,200,{...(await guestbookAccess(null)),manual:await getSetting('guestbook_manual_open')==='1'});
    if(route==='/api/admin/guestbook-access' && method==='PUT'){
     const x=await body(req);if(typeof x.manual!=='boolean')return send(res,400,{error:'Choix invalide.'});

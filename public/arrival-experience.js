@@ -4,7 +4,7 @@
  let previous=null,original;
  document.addEventListener('wedding:guest',event=>{
   const guest=event.detail;if(!guest)return;
-  const arrived=!!guest.arrivedAt;
+  const arrived=!!(guest.arrivedAt||guest.experienceOpen);
   if(previous===null)original={hero:heroMessage.textContent,discover:discover.firstChild.nodeValue,seatHeading:seatHeading.textContent,seatMessage:seatMessage.textContent,passMessage:passMessage.textContent,ending:ending.innerHTML};
   // Do not close the details again if the guest opened them between refreshes.
   if(previous!==arrived){

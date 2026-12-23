@@ -19,6 +19,8 @@ test('l’accueil remplace les rappels avant arrivée sans perdre la place ni le
  const guest={arrivedAt:null,table:'Jasmin',seat:4,partnerName:''};
  listeners['wedding:guest']({detail:guest});
  assert.equal(elements['#personal-details-wrapper'].open,true);assert.equal(elements['#arrival-place'].hidden,true);assert.equal(elements['.discover'].href,'#carte');
+ guest.experienceOpen=true;listeners['wedding:guest']({detail:guest});assert.equal(guest.arrivedAt,null);assert.ok(classes.has('guest-arrived'));assert.equal(elements['.discover'].href,'#arrival-welcome');
+ guest.experienceOpen=false;listeners['wedding:guest']({detail:guest});assert.equal(elements['.discover'].href,'#carte');
  guest.arrivedAt='2026-12-27T18:00:00Z';listeners['wedding:guest']({detail:guest});
  assert.ok(classes.has('guest-arrived'));assert.equal(elements['#personal-details-wrapper'].open,false);
  assert.match(elements['#guest-message'].textContent,/bonheur.*retrouver/);assert.equal(elements['.discover'].href,'#arrival-welcome');
@@ -36,7 +38,7 @@ test('la nouvelle section de bienvenue précède les informations de l’invitat
  assert.ok(html.indexOf('id="arrival-welcome"')<html.indexOf('class="inv-information"'));
  assert.ok(html.indexOf('id="personal-details-wrapper"')<html.indexOf('class="personal-details"'));
  assert.match(html,/<details id="personal-details-wrapper"[^>]* open>/);
- assert.match(html,/src="\/arrival-experience\.js" defer/);
+ assert.match(html,/src="\/arrival-experience\.js(?:\?[^\"]+)?" defer/);
  assert.match(css,/\.guest-arrived \.event-program,\.guest-arrived \.inv-card-section\{display:none\}/);
 });
 

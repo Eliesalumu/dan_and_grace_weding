@@ -94,7 +94,7 @@ const visible=data.menu.filter(item=>term?item.label.toLocaleLowerCase('fr').inc
  }
  otherForm.addEventListener('submit',event=>{event.preventDefault();if(other.value.trim())choose({label:other.value.trim(),art:'water',isWater:isWaterLabel(other.value)})});
  document.addEventListener('wedding:guest',event=>{
-  const present=!!event.detail?.arrivedAt;welcome.hidden=!present;
+  const present=!!(event.detail?.arrivedAt||event.detail?.experienceOpen);welcome.hidden=!present;
   if(present&&!arrived){arrived=true;load()}
   else if(present&&arrived)sync();
   else if(!present&&arrived){arrived=false;expanded=false;stopPreviewCue(true);if(previewObserver)previewObserver.disconnect();previewObserver=null;previewArmed=true;previewInView=false;generation++;data=null;people.replaceChildren();options.replaceChildren();otherForm.hidden=true;selection.hidden=true;confirmation.hidden=true;status.textContent=''}
