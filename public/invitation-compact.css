@@ -215,7 +215,9 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip}
 /* Un QR assez grand et entouré de blanc pour le scan sur téléphone. */
 .pass-panel .pass{width:min(100%,340px);max-width:340px;padding:20px}.pass-panel .pass img{width:100%;height:auto}.pass-panel .download{padding:15px 20px;background:#f2dfbb;color:#263d2f;border:0;border-radius:5px;font-size:12px}
 
-/* Le contact concerne un autre evenement et reste explicite sur mobile. */
-.whatsapp-contact-copy{max-width:180px}.whatsapp-contact-copy strong{white-space:normal;line-height:1.25}@media(max-width:350px){.whatsapp-contact-copy{max-width:155px}.whatsapp-contact-copy small{display:block;font-size:7px}}
-
-.whatsapp-contact-copy{max-width:155px}.whatsapp-contact-copy small{font-size:8px;letter-spacing:.05em;line-height:1.2}.whatsapp-contact-copy strong{font-size:11px}@media(max-width:350px){.whatsapp-contact-copy{max-width:140px}.whatsapp-contact-copy small{font-size:8px}}
+/* Contact compact : le texte reste centré même lorsqu'il passe à la ligne. */
+.whatsapp-contact{width:min(214px,calc(100vw - 24px));box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) 42px;gap:6px;padding:6px}
+.whatsapp-contact-copy{display:grid;min-width:0;max-width:none;gap:3px;text-align:center}
+.whatsapp-contact-copy small{display:block;font-size:8px;letter-spacing:0;line-height:1.2}
+.whatsapp-contact-copy strong{font-size:10px;line-height:1.2;white-space:normal;overflow-wrap:normal}
+.whatsapp-contact-icon{width:42px;height:42px}
