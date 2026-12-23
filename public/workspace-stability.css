@@ -24,6 +24,8 @@ html,body.workspace{width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip}
  .workspace .table-wrap td:nth-child(5){display:flex;flex-wrap:wrap;gap:6px;padding-top:11px;border-top:1px solid #eee8df}
  .workspace .table-wrap td:nth-child(5)::before{content:'ACTIONS';flex:0 0 82px;padding-top:4px}
  .workspace .table-wrap td button{margin:0;padding:6px 8px;border:1px solid #d8ccba;border-radius:6px;background:#f8f4ed;text-decoration:none}
+ .workspace .table-wrap td button.whatsapp-highlight{min-height:40px;padding:8px 12px;border-color:#188b4b;background:#188b4b;color:#fff;font-weight:700}
+ .workspace .table-wrap td button.whatsapp-highlight:hover{border-color:#116d3a;background:#116d3a}
  .workspace .arrival-actions .button{width:100%;min-width:0}
  .workspace .drinks-list-head label{min-width:0}
 }
