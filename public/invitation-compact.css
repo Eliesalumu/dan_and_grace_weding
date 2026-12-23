@@ -217,3 +217,5 @@ html,body{width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip}
 
 /* Le contact concerne un autre evenement et reste explicite sur mobile. */
 .whatsapp-contact-copy{max-width:180px}.whatsapp-contact-copy strong{white-space:normal;line-height:1.25}@media(max-width:350px){.whatsapp-contact-copy{max-width:155px}.whatsapp-contact-copy small{display:block;font-size:7px}}
+
+.whatsapp-contact-copy{max-width:155px}.whatsapp-contact-copy small{font-size:8px;letter-spacing:.05em;line-height:1.2}.whatsapp-contact-copy strong{font-size:11px}@media(max-width:350px){.whatsapp-contact-copy{max-width:140px}.whatsapp-contact-copy small{font-size:8px}}
