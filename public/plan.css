@@ -9,3 +9,7 @@
 .table-manager-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}.table-list .table-manager-actions button{padding:8px 10px;border-radius:8px;font-weight:600}.table-list .table-edit{border-color:#aebba9;background:#eef3ec;color:#38503c}.table-list .table-delete{border-color:#dabbb0;background:#fff4f0;color:#954d3a}
 .form-grid select{display:block;width:100%;padding:14px;margin-top:8px;border:1px solid #d7cec1;background:white;font:14px 'DM Sans',sans-serif}
 @media(max-width:540px){.plan-editor{width:740px;min-width:740px}.table-manager-card{align-items:flex-start;flex-direction:column}.table-manager-actions{width:100%}.table-manager-actions button{flex:1}}
+.plan-editor>svg{touch-action:none;user-select:none}.plan-editor>svg [data-table-id]{touch-action:none;user-select:none}
+.mini-plan{display:block;width:min(100%,900px);min-width:620px;min-height:0;height:auto;margin:16px auto 0;padding:0;overflow:hidden;border:0;background:#f5f1e9}
+.mini-plan>svg{display:block;width:100%;height:auto}.mini-plan .guest-table-highlight{filter:drop-shadow(0 0 8px #f0c66c)}
+.guest-floorplan{max-width:100%;overflow-x:auto}.guest-floorplan .map-caption{display:none}
