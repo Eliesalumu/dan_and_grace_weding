@@ -1,0 +1,344 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1870" width="1400" height="1870" role="img" aria-label="Plan de salle Daniel et Grace reconstitué d’après photographies, trente et une tables indicatives">
+<rect x="0" y="0" width="1400" height="1870" rx="0" fill="#f5f1e9" stroke="none" stroke-width="1" />
+<text x="75" y="52" font-family="DejaVu Sans, sans-serif" font-size="44" font-weight="700" fill="#3b2c30" text-anchor="start" >DANIEL &amp; GRACE</text>
+<text x="77" y="89" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" fill="#765d50" text-anchor="start" >Plan de salle • reconstitution photographique</text>
+<text x="1338" y="49" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#98543a" text-anchor="end" >VERSION 2 • À VALIDER</text>
+<text x="1338" y="80" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#765d50" text-anchor="end" >Vue de dessus</text>
+<path d="M90 145 H1346 V1100 H1018 V1650 H90 Z" fill="#a75252" stroke="#544147" stroke-width="9" stroke-linejoin="round"/>
+<rect x="1018" y="151" width="322" height="944" rx="0" fill="#9b494b" stroke="none" stroke-width="1" />
+<defs><pattern id="carpet" width="34" height="34" patternUnits="userSpaceOnUse"><path d="M17 13L20 17 17 21 14 17Z" fill="#e4bd81" opacity=".18"/></pattern></defs>
+<path d="M97 152 H1339 V1093 H1011 V1643 H97 Z" fill="url(#carpet)"/>
+<path d="M443 552 Q521 540 594 552 L594 1619 H443Z" fill="#b35d5b" opacity=".85"/>
+<line x1="518" y1="565" x2="518" y2="1550" stroke="#ecc8a4" stroke-width="2" stroke-dasharray="4 12"/>
+<text x="519" y="1575" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" fill="#fff4dc" text-anchor="middle" >PASSAGE</text>
+<text x="519" y="1598" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" fill="#fff4dc" text-anchor="middle" >PRINCIPAL</text>
+<line x1="103" y1="185" x2="103" y2="810" stroke="#e7cba5" stroke-width="7" />
+<line x1="103" y1="850" x2="103" y2="1140" stroke="#e7cba5" stroke-width="7" />
+<line x1="103" y1="1180" x2="103" y2="1618" stroke="#e7cba5" stroke-width="7" />
+<line x1="1018" y1="155" x2="1018" y2="1098" stroke="#e6c99d" stroke-width="3" stroke-dasharray="5 11"/>
+<ellipse cx="1018" cy="213" rx="16" ry="16" fill="#c0a06b" stroke="#f0d6a1" stroke-width="2" />
+<ellipse cx="1018" cy="213" rx="6" ry="6" fill="#a67d49" stroke="none" stroke-width="1" />
+<ellipse cx="1018" cy="469" rx="16" ry="16" fill="#c0a06b" stroke="#f0d6a1" stroke-width="2" />
+<ellipse cx="1018" cy="469" rx="6" ry="6" fill="#a67d49" stroke="none" stroke-width="1" />
+<ellipse cx="1018" cy="708" rx="16" ry="16" fill="#c0a06b" stroke="#f0d6a1" stroke-width="2" />
+<ellipse cx="1018" cy="708" rx="6" ry="6" fill="#a67d49" stroke="none" stroke-width="1" />
+<ellipse cx="1018" cy="965" rx="16" ry="16" fill="#c0a06b" stroke="#f0d6a1" stroke-width="2" />
+<ellipse cx="1018" cy="965" rx="6" ry="6" fill="#a67d49" stroke="none" stroke-width="1" />
+<ellipse cx="104" cy="830" rx="15" ry="15" fill="#c0a06b" stroke="#f0d6a1" stroke-width="2" />
+<ellipse cx="104" cy="1160" rx="15" ry="15" fill="#c0a06b" stroke="#f0d6a1" stroke-width="2" />
+<rect x="305" y="187" width="491" height="113" rx="5" fill="#742d37" stroke="#efc286" stroke-width="3" />
+<rect x="326" y="206" width="449" height="16" rx="5" fill="#dbc18b" stroke="none" stroke-width="1" />
+<text x="550" y="264" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="700" fill="#fff6e7" text-anchor="middle" >ESTRADE DES MARIÉS</text>
+<rect x="287.0" y="319.0" width="58.55555555555556" height="43.2" rx="0" fill="#333235" stroke="none" stroke-width="1" />
+<rect x="345.55555555555554" y="319.0" width="58.55555555555556" height="43.2" rx="0" fill="#e6f0ef" stroke="none" stroke-width="1" />
+<rect x="404.1111111111111" y="319.0" width="58.55555555555556" height="43.2" rx="0" fill="#333235" stroke="none" stroke-width="1" />
+<rect x="462.6666666666667" y="319.0" width="58.55555555555556" height="43.2" rx="0" fill="#e6f0ef" stroke="none" stroke-width="1" />
+<rect x="521.2222222222222" y="319.0" width="58.55555555555556" height="43.2" rx="0" fill="#333235" stroke="none" stroke-width="1" />
+<rect x="579.7777777777778" y="319.0" width="58.55555555555556" height="43.2" rx="0" fill="#e6f0ef" stroke="none" stroke-width="1" />
+<rect x="638.3333333333334" y="319.0" width="58.55555555555556" height="43.2" rx="0" fill="#333235" stroke="none" stroke-width="1" />
+<rect x="696.8888888888889" y="319.0" width="58.55555555555556" height="43.2" rx="0" fill="#e6f0ef" stroke="none" stroke-width="1" />
+<rect x="755.4444444444445" y="319.0" width="58.55555555555556" height="43.2" rx="0" fill="#333235" stroke="none" stroke-width="1" />
+<rect x="287.0" y="362.2" width="58.55555555555556" height="43.2" rx="0" fill="#e6f0ef" stroke="none" stroke-width="1" />
+<rect x="345.55555555555554" y="362.2" width="58.55555555555556" height="43.2" rx="0" fill="#333235" stroke="none" stroke-width="1" />
+<rect x="404.1111111111111" y="362.2" width="58.55555555555556" height="43.2" rx="0" fill="#e6f0ef" stroke="none" stroke-width="1" />
+<rect x="462.6666666666667" y="362.2" width="58.55555555555556" height="43.2" rx="0" fill="#333235" stroke="none" stroke-width="1" />
+<rect x="521.2222222222222" y="362.2" width="58.55555555555556" height="43.2" rx="0" fill="#e6f0ef" stroke="none" stroke-width="1" />
+<rect x="579.7777777777778" y="362.2" width="58.55555555555556" height="43.2" rx="0" fill="#333235" stroke="none" stroke-width="1" />
+<rect x="638.3333333333334" y="362.2" width="58.55555555555556" height="43.2" rx="0" fill="#e6f0ef" stroke="none" stroke-width="1" />
+<rect x="696.8888888888889" y="362.2" width="58.55555555555556" height="43.2" rx="0" fill="#333235" stroke="none" stroke-width="1" />
+<rect x="755.4444444444445" y="362.2" width="58.55555555555556" height="43.2" rx="0" fill="#e6f0ef" stroke="none" stroke-width="1" />
+<rect x="287.0" y="405.4" width="58.55555555555556" height="43.2" rx="0" fill="#333235" stroke="none" stroke-width="1" />
+<rect x="345.55555555555554" y="405.4" width="58.55555555555556" height="43.2" rx="0" fill="#e6f0ef" stroke="none" stroke-width="1" />
+<rect x="404.1111111111111" y="405.4" width="58.55555555555556" height="43.2" rx="0" fill="#333235" stroke="none" stroke-width="1" />
+<rect x="462.6666666666667" y="405.4" width="58.55555555555556" height="43.2" rx="0" fill="#e6f0ef" stroke="none" stroke-width="1" />
+<rect x="521.2222222222222" y="405.4" width="58.55555555555556" height="43.2" rx="0" fill="#333235" stroke="none" stroke-width="1" />
+<rect x="579.7777777777778" y="405.4" width="58.55555555555556" height="43.2" rx="0" fill="#e6f0ef" stroke="none" stroke-width="1" />
+<rect x="638.3333333333334" y="405.4" width="58.55555555555556" height="43.2" rx="0" fill="#333235" stroke="none" stroke-width="1" />
+<rect x="696.8888888888889" y="405.4" width="58.55555555555556" height="43.2" rx="0" fill="#e6f0ef" stroke="none" stroke-width="1" />
+<rect x="755.4444444444445" y="405.4" width="58.55555555555556" height="43.2" rx="0" fill="#333235" stroke="none" stroke-width="1" />
+<rect x="287.0" y="448.6" width="58.55555555555556" height="43.2" rx="0" fill="#e6f0ef" stroke="none" stroke-width="1" />
+<rect x="345.55555555555554" y="448.6" width="58.55555555555556" height="43.2" rx="0" fill="#333235" stroke="none" stroke-width="1" />
+<rect x="404.1111111111111" y="448.6" width="58.55555555555556" height="43.2" rx="0" fill="#e6f0ef" stroke="none" stroke-width="1" />
+<rect x="462.6666666666667" y="448.6" width="58.55555555555556" height="43.2" rx="0" fill="#333235" stroke="none" stroke-width="1" />
+<rect x="521.2222222222222" y="448.6" width="58.55555555555556" height="43.2" rx="0" fill="#e6f0ef" stroke="none" stroke-width="1" />
+<rect x="579.7777777777778" y="448.6" width="58.55555555555556" height="43.2" rx="0" fill="#333235" stroke="none" stroke-width="1" />
+<rect x="638.3333333333334" y="448.6" width="58.55555555555556" height="43.2" rx="0" fill="#e6f0ef" stroke="none" stroke-width="1" />
+<rect x="696.8888888888889" y="448.6" width="58.55555555555556" height="43.2" rx="0" fill="#333235" stroke="none" stroke-width="1" />
+<rect x="755.4444444444445" y="448.6" width="58.55555555555556" height="43.2" rx="0" fill="#e6f0ef" stroke="none" stroke-width="1" />
+<rect x="287.0" y="491.8" width="58.55555555555556" height="43.2" rx="0" fill="#333235" stroke="none" stroke-width="1" />
+<rect x="345.55555555555554" y="491.8" width="58.55555555555556" height="43.2" rx="0" fill="#e6f0ef" stroke="none" stroke-width="1" />
+<rect x="404.1111111111111" y="491.8" width="58.55555555555556" height="43.2" rx="0" fill="#333235" stroke="none" stroke-width="1" />
+<rect x="462.6666666666667" y="491.8" width="58.55555555555556" height="43.2" rx="0" fill="#e6f0ef" stroke="none" stroke-width="1" />
+<rect x="521.2222222222222" y="491.8" width="58.55555555555556" height="43.2" rx="0" fill="#333235" stroke="none" stroke-width="1" />
+<rect x="579.7777777777778" y="491.8" width="58.55555555555556" height="43.2" rx="0" fill="#e6f0ef" stroke="none" stroke-width="1" />
+<rect x="638.3333333333334" y="491.8" width="58.55555555555556" height="43.2" rx="0" fill="#333235" stroke="none" stroke-width="1" />
+<rect x="696.8888888888889" y="491.8" width="58.55555555555556" height="43.2" rx="0" fill="#e6f0ef" stroke="none" stroke-width="1" />
+<rect x="755.4444444444445" y="491.8" width="58.55555555555556" height="43.2" rx="0" fill="#333235" stroke="none" stroke-width="1" />
+<rect x="287" y="319" width="527" height="216" rx="0" fill="none" stroke="#393139" stroke-width="3" />
+<rect x="408" y="405" width="285" height="42" rx="6" fill="#fffaf0" stroke="#c1a988" stroke-width="1" />
+<text x="550" y="433" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="700" fill="#403435" text-anchor="middle" >PISTE EN DAMIER</text>
+<rect x="1004" y="1151" width="27" height="134" rx="2" fill="#714836" stroke="#e5bc80" stroke-width="3" />
+<line x1="1017" y1="1154" x2="1017" y2="1282" stroke="#d6ad77" stroke-width="2" />
+<ellipse cx="1012" cy="1208" rx="3" ry="4" fill="#f5da9b" stroke="none" stroke-width="1" />
+<ellipse cx="1022" cy="1228" rx="3" ry="4" fill="#f5da9b" stroke="none" stroke-width="1" />
+<text x="1052" y="1223" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#694f40" text-anchor="start" >Porte A</text>
+<rect x="1004" y="1353" width="27" height="134" rx="2" fill="#714836" stroke="#e5bc80" stroke-width="3" />
+<line x1="1017" y1="1356" x2="1017" y2="1484" stroke="#d6ad77" stroke-width="2" />
+<ellipse cx="1012" cy="1410" rx="3" ry="4" fill="#f5da9b" stroke="none" stroke-width="1" />
+<ellipse cx="1022" cy="1430" rx="3" ry="4" fill="#f5da9b" stroke="none" stroke-width="1" />
+<text x="1052" y="1425" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#694f40" text-anchor="start" >Porte B</text>
+<rect x="151" y="1637" width="74" height="25" rx="3" fill="#52748f" stroke="#e5e2d5" stroke-width="2" />
+<rect x="279" y="1639" width="111" height="22" rx="3" fill="#c6d7d5" stroke="#f4ebda" stroke-width="2" />
+<line x1="306.75" y1="1640" x2="306.75" y2="1659" stroke="#849a9a" stroke-width="2" />
+<line x1="334.5" y1="1640" x2="334.5" y2="1659" stroke="#849a9a" stroke-width="2" />
+<line x1="362.25" y1="1640" x2="362.25" y2="1659" stroke="#849a9a" stroke-width="2" />
+<text x="187" y="1684" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#795d51" text-anchor="middle" >Porte bleue</text>
+<text x="336" y="1684" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#795d51" text-anchor="middle" >Fenêtre</text>
+<text x="1175" y="176" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#fff2d6" text-anchor="middle" >GALERIE LATÉRALE</text>
+<text x="1175" y="199" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#ffe3bd" text-anchor="middle" >ouverte sur la salle</text>
+<text x="1070" y="1143" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#987051" text-anchor="start" >RETRAIT DU MUR</text>
+<text x="1070" y="1165" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="400" fill="#795d51" text-anchor="start" >estimé sur photos</text>
+<path d="M1155 1218 H1184 V1420 H1155 M1184 1420 V1482" fill="none" stroke="#b66e3c" stroke-width="3" stroke-dasharray="7 6"/>
+<text x="1184" y="1520" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="700" fill="#9c5e37" text-anchor="middle" >ENTRÉE ?</text>
+<text x="1184" y="1545" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#765d50" text-anchor="middle" >Côté indiqué sur</text>
+<text x="1184" y="1566" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#765d50" text-anchor="middle" >le croquis</text>
+<text x="1184" y="1591" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#765d50" text-anchor="middle" >Porte à confirmer</text>
+<g id="T01" data-table-id="T01" data-name=""><title>T01 — Nom à attribuer</title>
+<ellipse cx="192" cy="252" rx="61" ry="61" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="190" cy="248" rx="59" ry="59" fill="#fff9ed" stroke="#f6c783" stroke-width="3"  stroke-dasharray="6 5"/>
+<ellipse cx="190" cy="248" rx="53" ry="53" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="190" y="235" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T01*</text>
+<text x="190" y="258" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#3c3430" text-anchor="middle" >À vérifier</text>
+</g>
+<g id="T02" data-table-id="T02" data-name="Corée du Sud"><title>T02 — Corée du Sud</title>
+<ellipse cx="187" cy="444" rx="65" ry="65" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="185" cy="440" rx="63" ry="63" fill="#f4dfb7" stroke="#ddbd88" stroke-width="3" />
+<ellipse cx="185" cy="440" rx="57" ry="57" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="185" y="411" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#967047" text-anchor="middle" >T02</text>
+<text x="185" y="431" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#3c3430" text-anchor="middle" >Corée du</text>
+<text x="185" y="448" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#3c3430" text-anchor="middle" >Sud</text>
+<text x="185" y="473" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="700" fill="#80522d" text-anchor="middle" >Parents</text>
+</g>
+<g id="T03" data-table-id="T03" data-name="Égypte"><title>T03 — Égypte</title>
+<ellipse cx="187" cy="614" rx="61" ry="61" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="185" cy="610" rx="59" ry="59" fill="#fff9ed" stroke="#ddbd88" stroke-width="3" />
+<ellipse cx="185" cy="610" rx="53" ry="53" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="185" y="597" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T03</text>
+<text x="185" y="620" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#3c3430" text-anchor="middle" >Égypte</text>
+</g>
+<g id="T04" data-table-id="T04" data-name="Inde"><title>T04 — Inde</title>
+<ellipse cx="352" cy="627" rx="59" ry="59" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="350" cy="623" rx="57" ry="57" fill="#fff9ed" stroke="#ddbd88" stroke-width="3" />
+<ellipse cx="350" cy="623" rx="51" ry="51" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="350" y="610" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T04</text>
+<text x="350" y="633" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#3c3430" text-anchor="middle" >Inde</text>
+</g>
+<g id="T05" data-table-id="T05" data-name="Espagne"><title>T05 — Espagne</title>
+<ellipse cx="170" cy="774" rx="61" ry="61" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="168" cy="770" rx="59" ry="59" fill="#fff9ed" stroke="#ddbd88" stroke-width="3" />
+<ellipse cx="168" cy="770" rx="53" ry="53" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="168" y="757" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T05</text>
+<text x="168" y="780" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#3c3430" text-anchor="middle" >Espagne</text>
+</g>
+<g id="T06" data-table-id="T06" data-name="Italie"><title>T06 — Italie</title>
+<ellipse cx="342" cy="789" rx="59" ry="59" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="340" cy="785" rx="57" ry="57" fill="#fff9ed" stroke="#ddbd88" stroke-width="3" />
+<ellipse cx="340" cy="785" rx="51" ry="51" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="340" y="772" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T06</text>
+<text x="340" y="795" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#3c3430" text-anchor="middle" >Italie</text>
+</g>
+<g id="T07" data-table-id="T07" data-name="États-Unis"><title>T07 — États-Unis</title>
+<ellipse cx="185" cy="929" rx="60" ry="60" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="183" cy="925" rx="58" ry="58" fill="#fff9ed" stroke="#ddbd88" stroke-width="3" />
+<ellipse cx="183" cy="925" rx="52" ry="52" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="183" y="912" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T07</text>
+<text x="183" y="935" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#3c3430" text-anchor="middle" >États-Unis</text>
+</g>
+<g id="T08" data-table-id="T08" data-name="Indonésie"><title>T08 — Indonésie</title>
+<ellipse cx="355" cy="944" rx="60" ry="60" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="353" cy="940" rx="58" ry="58" fill="#fff9ed" stroke="#ddbd88" stroke-width="3" />
+<ellipse cx="353" cy="940" rx="52" ry="52" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="353" y="927" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T08</text>
+<text x="353" y="950" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#3c3430" text-anchor="middle" >Indonésie</text>
+</g>
+<g id="T09" data-table-id="T09" data-name="France"><title>T09 — France</title>
+<ellipse cx="172" cy="1114" rx="55" ry="55" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="170" cy="1110" rx="53" ry="53" fill="#fff9ed" stroke="#ddbd88" stroke-width="3" />
+<ellipse cx="170" cy="1110" rx="47" ry="47" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="170" y="1097" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T09</text>
+<text x="170" y="1120" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#3c3430" text-anchor="middle" >France</text>
+</g>
+<g id="T10" data-table-id="T10" data-name=""><title>T10 — Nom à attribuer</title>
+<ellipse cx="347" cy="1124" rx="60" ry="60" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="345" cy="1120" rx="58" ry="58" fill="#e8e2d9" stroke="#f6c783" stroke-width="3"  stroke-dasharray="6 5"/>
+<ellipse cx="345" cy="1120" rx="52" ry="52" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="345" y="1107" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T10</text>
+<text x="345" y="1130" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#3c3430" text-anchor="middle" >Sans nom</text>
+</g>
+<g id="T11" data-table-id="T11" data-name=""><title>T11 — Nom à attribuer</title>
+<ellipse cx="333" cy="1289" rx="60" ry="60" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="331" cy="1285" rx="58" ry="58" fill="#e8e2d9" stroke="#f6c783" stroke-width="3"  stroke-dasharray="6 5"/>
+<ellipse cx="331" cy="1285" rx="52" ry="52" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="331" y="1272" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T11</text>
+<text x="331" y="1295" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#3c3430" text-anchor="middle" >Sans nom</text>
+</g>
+<g id="T12" data-table-id="T12" data-name="Hollande"><title>T12 — Hollande</title>
+<ellipse cx="175" cy="1359" rx="60" ry="60" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="173" cy="1355" rx="58" ry="58" fill="#fff9ed" stroke="#ddbd88" stroke-width="3" />
+<ellipse cx="173" cy="1355" rx="52" ry="52" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="173" y="1342" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T12</text>
+<text x="173" y="1365" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#3c3430" text-anchor="middle" >Hollande</text>
+</g>
+<g id="T13" data-table-id="T13" data-name=""><title>T13 — Nom à attribuer</title>
+<ellipse cx="297" cy="1494" rx="63" ry="63" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="295" cy="1490" rx="61" ry="61" fill="#e8e2d9" stroke="#f6c783" stroke-width="3"  stroke-dasharray="6 5"/>
+<ellipse cx="295" cy="1490" rx="55" ry="55" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="295" y="1477" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T13</text>
+<text x="295" y="1500" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#3c3430" text-anchor="middle" >Sans nom</text>
+</g>
+<g id="T14" data-table-id="T14" data-name="Afrique du Sud"><title>T14 — Afrique du Sud</title>
+<ellipse cx="907" cy="250" rx="65" ry="65" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="905" cy="246" rx="63" ry="63" fill="#fff9ed" stroke="#ddbd88" stroke-width="3" />
+<ellipse cx="905" cy="246" rx="57" ry="57" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="905" y="224" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T14</text>
+<text x="905" y="245" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#3c3430" text-anchor="middle" >Afrique</text>
+<text x="905" y="262" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#3c3430" text-anchor="middle" >du Sud</text>
+</g>
+<g id="T15" data-table-id="T15" data-name="Allemagne"><title>T15 — Allemagne</title>
+<ellipse cx="1130" cy="294" rx="55" ry="55" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="1128" cy="290" rx="53" ry="53" fill="#fff9ed" stroke="#ddbd88" stroke-width="3" />
+<ellipse cx="1128" cy="290" rx="47" ry="47" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="1128" y="277" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T15</text>
+<text x="1128" y="300" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#3c3430" text-anchor="middle" >Allemagne</text>
+</g>
+<g id="T16" data-table-id="T16" data-name="Argentine"><title>T16 — Argentine</title>
+<ellipse cx="1130" cy="446" rx="55" ry="55" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="1128" cy="442" rx="53" ry="53" fill="#fff9ed" stroke="#ddbd88" stroke-width="3" />
+<ellipse cx="1128" cy="442" rx="47" ry="47" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="1128" y="429" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T16</text>
+<text x="1128" y="452" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#3c3430" text-anchor="middle" >Argentine</text>
+</g>
+<g id="T17" data-table-id="T17" data-name="Canada"><title>T17 — Canada</title>
+<ellipse cx="892" cy="469" rx="66" ry="66" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="890" cy="465" rx="64" ry="64" fill="#f4dfb7" stroke="#ddbd88" stroke-width="3" />
+<ellipse cx="890" cy="465" rx="58" ry="58" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="890" y="436" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#967047" text-anchor="middle" >T17</text>
+<text x="890" y="456" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#3c3430" text-anchor="middle" >Canada</text>
+<text x="890" y="498" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="700" fill="#80522d" text-anchor="middle" >Parents</text>
+</g>
+<g id="T18" data-table-id="T18" data-name="Australie"><title>T18 — Australie</title>
+<ellipse cx="1112" cy="596" rx="61" ry="61" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="1110" cy="592" rx="59" ry="59" fill="#fff9ed" stroke="#f6c783" stroke-width="3"  stroke-dasharray="6 5"/>
+<ellipse cx="1110" cy="592" rx="53" ry="53" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="1110" y="579" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T18*</text>
+<text x="1110" y="602" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#3c3430" text-anchor="middle" >Australie</text>
+</g>
+<g id="T19" data-table-id="T19" data-name="Brésil"><title>T19 — Brésil</title>
+<ellipse cx="1262" cy="579" rx="55" ry="55" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="1260" cy="575" rx="53" ry="53" fill="#fff9ed" stroke="#ddbd88" stroke-width="3" />
+<ellipse cx="1260" cy="575" rx="47" ry="47" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="1260" y="562" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T19</text>
+<text x="1260" y="585" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#3c3430" text-anchor="middle" >Brésil</text>
+</g>
+<g id="T20" data-table-id="T20" data-name="Cap-Vert"><title>T20 — Cap-Vert</title>
+<ellipse cx="852" cy="624" rx="60" ry="60" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="850" cy="620" rx="58" ry="58" fill="#fff9ed" stroke="#ddbd88" stroke-width="3" />
+<ellipse cx="850" cy="620" rx="52" ry="52" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="850" y="607" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T20</text>
+<text x="850" y="630" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#3c3430" text-anchor="middle" >Cap-Vert</text>
+</g>
+<g id="T21" data-table-id="T21" data-name="Chili"><title>T21 — Chili</title>
+<ellipse cx="1109" cy="739" rx="56" ry="56" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="1107" cy="735" rx="54" ry="54" fill="#fff9ed" stroke="#ddbd88" stroke-width="3" />
+<ellipse cx="1107" cy="735" rx="48" ry="48" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="1107" y="722" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T21</text>
+<text x="1107" y="745" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#3c3430" text-anchor="middle" >Chili</text>
+</g>
+<g id="T22" data-table-id="T22" data-name=""><title>T22 — Nom à attribuer</title>
+<ellipse cx="1262" cy="739" rx="51" ry="51" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="1260" cy="735" rx="49" ry="49" fill="#e8e2d9" stroke="#f6c783" stroke-width="3"  stroke-dasharray="6 5"/>
+<ellipse cx="1260" cy="735" rx="43" ry="43" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="1260" y="722" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T22</text>
+<text x="1260" y="745" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="400" fill="#3c3430" text-anchor="middle" >Sans nom</text>
+</g>
+<g id="T23" data-table-id="T23" data-name=""><title>T23 — Nom à attribuer</title>
+<ellipse cx="687" cy="748" rx="59" ry="59" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="685" cy="744" rx="57" ry="57" fill="#e8e2d9" stroke="#f6c783" stroke-width="3"  stroke-dasharray="6 5"/>
+<ellipse cx="685" cy="744" rx="51" ry="51" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="685" y="731" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T23</text>
+<text x="685" y="754" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#3c3430" text-anchor="middle" >Sans nom</text>
+</g>
+<g id="T24" data-table-id="T24" data-name="Colombie"><title>T24 — Colombie</title>
+<ellipse cx="852" cy="788" rx="60" ry="60" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="850" cy="784" rx="58" ry="58" fill="#fff9ed" stroke="#ddbd88" stroke-width="3" />
+<ellipse cx="850" cy="784" rx="52" ry="52" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="850" y="771" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T24</text>
+<text x="850" y="794" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#3c3430" text-anchor="middle" >Colombie</text>
+</g>
+<g id="T25" data-table-id="T25" data-name="Chine"><title>T25 — Chine</title>
+<ellipse cx="1109" cy="882" rx="55" ry="55" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="1107" cy="878" rx="53" ry="53" fill="#fff9ed" stroke="#ddbd88" stroke-width="3" />
+<ellipse cx="1107" cy="878" rx="47" ry="47" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="1107" y="865" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T25</text>
+<text x="1107" y="888" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#3c3430" text-anchor="middle" >Chine</text>
+</g>
+<g id="T26" data-table-id="T26" data-name="Nouvelle-Zélande"><title>T26 — Nouvelle-Zélande</title>
+<ellipse cx="1262" cy="884" rx="55" ry="55" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="1260" cy="880" rx="53" ry="53" fill="#fff9ed" stroke="#ddbd88" stroke-width="3" />
+<ellipse cx="1260" cy="880" rx="47" ry="47" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="1260" y="858" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T26</text>
+<text x="1260" y="879" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#3c3430" text-anchor="middle" >Nouvelle-</text>
+<text x="1260" y="896" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#3c3430" text-anchor="middle" >Zélande</text>
+</g>
+<g id="T27" data-table-id="T27" data-name="Sénégal"><title>T27 — Sénégal</title>
+<ellipse cx="683" cy="907" rx="59" ry="59" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="681" cy="903" rx="57" ry="57" fill="#fff9ed" stroke="#f6c783" stroke-width="3"  stroke-dasharray="6 5"/>
+<ellipse cx="681" cy="903" rx="51" ry="51" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="681" y="890" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T27*</text>
+<text x="681" y="913" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#3c3430" text-anchor="middle" >Sénégal</text>
+</g>
+<g id="T28" data-table-id="T28" data-name="Nouvelle-Guinée"><title>T28 — Nouvelle-Guinée</title>
+<ellipse cx="683" cy="1062" rx="66" ry="61" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="681" cy="1058" rx="64" ry="59" fill="#fff9ed" stroke="#ddbd88" stroke-width="3" />
+<ellipse cx="681" cy="1058" rx="58" ry="53" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="681" y="1036" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T28</text>
+<text x="681" y="1057" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#3c3430" text-anchor="middle" >Nouvelle-</text>
+<text x="681" y="1074" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#3c3430" text-anchor="middle" >Guinée</text>
+</g>
+<g id="T29" data-table-id="T29" data-name="Japon"><title>T29 — Japon</title>
+<ellipse cx="852" cy="1009" rx="60" ry="80" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="850" cy="1005" rx="58" ry="78" fill="#fff9ed" stroke="#ddbd88" stroke-width="3" />
+<ellipse cx="850" cy="1005" rx="52" ry="72" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="850" y="992" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T29</text>
+<text x="850" y="1015" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#3c3430" text-anchor="middle" >Japon</text>
+</g>
+<g id="T30" data-table-id="T30" data-name="Kenya"><title>T30 — Kenya</title>
+<ellipse cx="1112" cy="1022" rx="55" ry="55" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="1110" cy="1018" rx="53" ry="53" fill="#fff9ed" stroke="#f6c783" stroke-width="3"  stroke-dasharray="6 5"/>
+<ellipse cx="1110" cy="1018" rx="47" ry="47" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="1110" y="1005" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T30*</text>
+<text x="1110" y="1028" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="700" fill="#3c3430" text-anchor="middle" >Kenya</text>
+</g>
+<g id="T31" data-table-id="T31" data-name=""><title>T31 — Nom à attribuer</title>
+<ellipse cx="743" cy="1434" rx="64" ry="64" fill="#613839" stroke="none" stroke-width="1" opacity=".40"/>
+<ellipse cx="741" cy="1430" rx="62" ry="62" fill="#e8e2d9" stroke="#f6c783" stroke-width="3"  stroke-dasharray="6 5"/>
+<ellipse cx="741" cy="1430" rx="56" ry="56" fill="none" stroke="#d9c5a7" stroke-width="1" />
+<text x="741" y="1417" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="700" fill="#956e43" text-anchor="middle" >T31</text>
+<text x="741" y="1440" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#3c3430" text-anchor="middle" >Sans nom</text>
+</g>
+<line x1="75" y1="1705" x2="1338" y2="1705" stroke="#d2c3b0" stroke-width="2" />
+<text x="75" y="1738" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#765d50" text-anchor="start" >LÉGENDE</text>
+<ellipse cx="88" cy="1774" rx="13" ry="13" fill="#fff9ed" stroke="#ae8f5c" stroke-width="2" stroke-dasharray=""/>
+<text x="110" y="1780" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#4a3b35" text-anchor="start" >Table nommée</text>
+<ellipse cx="383" cy="1774" rx="13" ry="13" fill="#e8e2d9" stroke="#b38c53" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="405" y="1780" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#4a3b35" text-anchor="start" >Sans nom</text>
+<ellipse cx="683" cy="1774" rx="13" ry="13" fill="#fff9ed" stroke="#b66e3c" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="705" y="1780" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#4a3b35" text-anchor="start" >Nom à confirmer *</text>
+<ellipse cx="1065" cy="1774" rx="13" ry="13" fill="#f4dfb7" stroke="#ae8f5c" stroke-width="2" stroke-dasharray=""/>
+<text x="1087" y="1780" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#4a3b35" text-anchor="start" >Parents</text>
+<ellipse cx="88" cy="1810" rx="12" ry="12" fill="#c0a06b" stroke="#806943" stroke-width="2" />
+<text x="111" y="1816" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#4a3b35" text-anchor="start" >Poteau indicatif</text>
+<line x1="370" y1="1810" x2="408" y2="1810" stroke="#b66e3c" stroke-width="3" stroke-dasharray="5 8"/>
+<text x="420" y="1816" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="400" fill="#4a3b35" text-anchor="start" >Repère indicatif</text>
+<text x="75" y="1850" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="400" fill="#765d50" text-anchor="start" >Photo : architecture et zones • Croquis : noms et positions relatives • Plan non métrique, sièges non relevés.</text>
+</svg>
