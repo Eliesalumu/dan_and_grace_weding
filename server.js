@@ -73,6 +73,13 @@ if(!await getSetting('official_program_2026_v1')){const previous=JSON.parse(awai
   for(const [index,name] of officialTableNames.entries())await db.prepare('INSERT INTO floor_tables VALUES(?,?,?,?,?)').run(name,10,10+(index%6)*16,15+Math.floor(index/6)*14,'round');
   await setSetting('country_tables_2026_v1','1');
  }
+// Apply the extra seat once, atomically, including on existing installations.
+if(db.postgres){
+ await db.exec("WITH migration AS (INSERT INTO settings(key,value) VALUES('extra_table_seat_2026_v1','1') ON CONFLICT(key) DO NOTHING RETURNING key) UPDATE floor_tables SET capacity=capacity+1 WHERE EXISTS (SELECT 1 FROM migration)");
+}else{
+ try{await db.exec("BEGIN IMMEDIATE; UPDATE floor_tables SET capacity=capacity+1 WHERE NOT EXISTS (SELECT 1 FROM settings WHERE key='extra_table_seat_2026_v1'); INSERT INTO settings(key,value) VALUES('extra_table_seat_2026_v1','1') ON CONFLICT(key) DO NOTHING; COMMIT;")}
+ catch(error){try{await db.exec('ROLLBACK')}catch{}throw error}
+}
 if (!await getSetting('initial_guests_created')) {
  if(!onRender&&!(await db.prepare('SELECT count(*) AS n FROM guests').get()).n){
    await db.prepare('INSERT INTO guests(id,name,invitation_hash,recovery_hash,table_name,seat) VALUES(?,?,?,?,?,?)').run('demo-elie','Élie Exemple',hash('demo-elie'),hash('AMOUR2027'),'RDC',6);
@@ -510,7 +517,7 @@ const server = http.createServer(async (req,res)=>{
    if(route==='/api/admin/tables' && method==='GET')return send(res,200,await db.prepare('SELECT * FROM floor_tables ORDER BY name').all());
    if(route==='/api/admin/tables' && method==='POST'){
     const x=await body(req),name=clean(x.name),capacity=Number(x.capacity),shape=x.shape==='rectangle'?'rectangle':'round';
-    if(!name||!Number.isInteger(capacity)||capacity<1||capacity>30)return send(res,400,{error:'Indiquez un nom et une capacité de 1 à 30.'});
+    if(!name||!Number.isInteger(capacity)||capacity<1||capacity>31)return send(res,400,{error:'Indiquez un nom et une capacité de 1 à 31.'});
     return await serializeTableCreation(async()=>{
      if((await matchingTables(name)).length)return send(res,409,{error:'Une table porte déjà ce nom, sans distinction de majuscules.'});
      try{await db.prepare('INSERT INTO floor_tables VALUES(?,?,?,?,?)').run(name,capacity,50,50,shape)}catch(e){if(String(e).includes('UNIQUE'))return send(res,409,{error:'Une table porte déjà ce nom.'});throw e}
@@ -519,7 +526,7 @@ const server = http.createServer(async (req,res)=>{
    }
    if(route==='/api/admin/tables' && method==='PUT'){
     const x=await body(req),requestedName=clean(x.name),newName=clean(x.newName)||requestedName,px=Number(x.x),py=Number(x.y),capacity=Number(x.capacity);
-    if(!Number.isInteger(capacity)||capacity<1||capacity>30||!Number.isFinite(px)||!Number.isFinite(py)||px<8||px>92||py<12||py>88)return send(res,400,{error:'Coordonnées ou capacité invalides.'});
+    if(!Number.isInteger(capacity)||capacity<1||capacity>31||!Number.isFinite(px)||!Number.isFinite(py)||px<8||px>92||py<12||py>88)return send(res,400,{error:'Coordonnées ou capacité invalides.'});
     const matches=await matchingTables(requestedName),table=matches.find(item=>item.name===requestedName)||(matches.length===1?matches[0]:null);if(!table)return send(res,404,{error:'Table introuvable ou nom ambigu.'});const name=table.name;
     if(!newName)return send(res,400,{error:'Indiquez un nom pour la table.'});
     if((await matchingTables(newName)).some(item=>item.name!==name))return send(res,409,{error:'Une autre table porte déjà ce nom.'});

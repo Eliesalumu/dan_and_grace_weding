@@ -16,7 +16,7 @@ test('une ancienne base SQLite garde ses invités et gagne le suivi d’installa
   assert.equal(login.status,200);const cookie=login.headers.get('set-cookie').split(';')[0];
   const guests=await (await fetch(base+'/api/staff/guests',{headers:{Cookie:cookie}})).json();
   assert.equal(guests.length,1);assert.equal(guests[0].name,'Invité conservé');assert.equal(guests[0].seatedAt,null);assert.equal(guests[0].table,null);
-  const tables=await (await fetch(base+'/api/admin/tables',{headers:{Cookie:cookie}})).json();assert.equal(tables.length,31);assert.ok(tables.every(table=>table.capacity===10));assert.equal(tables.some(table=>table.name==='Émeraude'),false);assert.ok(tables.some(table=>table.name==='RDC'));
+  const tables=await (await fetch(base+'/api/admin/tables',{headers:{Cookie:cookie}})).json();assert.equal(tables.length,31);assert.ok(tables.every(table=>table.capacity===11));assert.equal(tables.some(table=>table.name==='Émeraude'),false);assert.ok(tables.some(table=>table.name==='RDC'));
  }finally{
   if(child.exitCode===null)await new Promise(resolve=>{child.once('exit',resolve);child.send('stop')});
   for(const suffix of ['','-journal','-wal','-shm']){const target=file+suffix;if(fs.existsSync(target))fs.unlinkSync(target)}fs.rmdirSync(dir);
