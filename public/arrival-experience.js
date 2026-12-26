@@ -1,6 +1,7 @@
 (() => {
  const $=selector=>document.querySelector(selector);
  const details=$('#personal-details-wrapper'),heroMessage=$('#guest-message'),discover=$('.discover'),seatHeading=$('#place-panel h2 i'),seatMessage=$('#seat-message'),passMessage=$('.pass-panel > p:not(.eyebrow)'),ending=$('.inv-ending > p'),arrivalPlace=$('#arrival-place');
+ const guestbook=$('#livre-dor'),arrivalWelcome=$('#arrival-welcome'),downloadPass=$('#download-pass');
  let previous=null,original;
  document.addEventListener('wedding:guest',event=>{
   const guest=event.detail;if(!guest)return;
@@ -9,6 +10,7 @@
   // Do not close the details again if the guest opened them between refreshes.
   if(previous!==arrived){
    document.body.classList.toggle('guest-arrived',arrived);
+   if(guestbook&&arrivalWelcome&&downloadPass){if(arrived)arrivalWelcome.after(guestbook);else downloadPass.after(guestbook)}
    details.open=!arrived;
    heroMessage.textContent=arrived?'Quel bonheur de vous retrouver parmi nous. Profitez pleinement de cette belle soirée.':original.hero;
    discover.firstChild.nodeValue=arrived?'VIVRE LA SOIRÉE ':original.discover;

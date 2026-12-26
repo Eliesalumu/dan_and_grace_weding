@@ -1,12 +1,13 @@
 ﻿(() => {
  const form=document.querySelector('#guestbook-form'),field=document.querySelector('#guestbook-message'),status=document.querySelector('#guestbook-status'),button=form.querySelector('button');
  const details=document.querySelector('#guestbook-details'),availability=document.querySelector('#guestbook-availability'),check=document.querySelector('#guestbook-check');
- const cover=document.querySelector('#guestbook-open'),openingSound=document.querySelector('#guestbook-opening-sound');
- cover?.addEventListener('click',()=>{
+ const cover=document.querySelector('#guestbook-open'),openingSound=document.querySelector('#guestbook-opening-sound'),coverLabel=document.querySelector('.guestbook-action-label');
+ let opened=false,loading=false,loadedMessage=false;
+ cover?.addEventListener('click',event=>{
+  if(!opened){event.preventDefault();return}
   if(details.open||details.hidden||!openingSound)return;
   try{openingSound.volume=.4;openingSound.currentTime=0;const playback=openingSound.play();if(playback&&typeof playback.catch==='function')playback.catch(()=>{})}catch{}
  });
- let opened=false,loading=false,loadedMessage=false;
  const request=async(options={})=>{
   const response=await fetch('/api/guestbook',{...options,headers:{'Content-Type':'application/json',Authorization:'Bearer '+(sessionStorage.getItem('wedding-invitation')||'')}});
   const data=await response.json();if(!response.ok)throw new Error(data.error||'Une erreur est survenue.');return data;
@@ -17,9 +18,11 @@
    const data=await request();opened=data.open!==false;
    if(opened){
     details.hidden=false;availability.hidden=true;check.hidden=true;button.disabled=false;field.disabled=false;
+    cover?.setAttribute?.('aria-disabled','false');if(coverLabel)coverLabel.textContent='OUVRIR LE LIVRE';
     if(!loadedMessage){field.value=data.message||'';loadedMessage=true;if(data.message)status.textContent='Votre mot est enregistr\u00e9. Vous pouvez le modifier.'}
    }else{
-    details.hidden=true;availability.hidden=false;check.hidden=false;
+    details.hidden=false;details.open=false;availability.hidden=false;check.hidden=false;
+    cover?.setAttribute?.('aria-disabled','true');if(coverLabel)coverLabel.textContent='BIENTÔT DISPONIBLE';
     const date=new Intl.DateTimeFormat('fr-FR',{dateStyle:'long',timeZone:'Africa/Kinshasa'}).format(new Date(data.opensAt));
     availability.textContent='Le livre d\u2019or ouvrira le '+date+' \u00e0 minuit (heure de Kinshasa), ou d\u00e8s votre arriv\u00e9e enregistr\u00e9e.';
    }

@@ -53,11 +53,12 @@ test('un échec conserve le message pour réessayer',async()=>{
 
 test('le livre verrouill\u00e9 s\u2019ouvre automatiquement apr\u00e8s mise \u00e0 jour de l\u2019acc\u00e8s',async()=>{
  const button={disabled:false},field={value:'',disabled:false,focus(){}},status={textContent:''},form={querySelector:()=>button,addEventListener(type,handler){this[type]=handler}};
- const details={hidden:true},availability={hidden:false,textContent:''},check={hidden:true,addEventListener(type,fn){this[type]=fn}};
- const elements={'#guestbook-form':form,'#guestbook-message':field,'#guestbook-status':status,'#guestbook-details':details,'#guestbook-availability':availability,'#guestbook-check':check};
+ const details={hidden:true},availability={hidden:false,textContent:''},check={hidden:true,addEventListener(type,fn){this[type]=fn}},cover={addEventListener(type,fn){this[type]=fn},setAttribute(key,value){this[key]=value}},label={};
+ const elements={'#guestbook-form':form,'#guestbook-message':field,'#guestbook-status':status,'#guestbook-details':details,'#guestbook-availability':availability,'#guestbook-check':check,'#guestbook-open':cover,'.guestbook-action-label':label};
  let open=false,poll;const listeners={};
  const context={document:{querySelector:s=>elements[s],addEventListener(type,fn){listeners[type]=fn}},setInterval:fn=>{poll=fn},Intl,Date,sessionStorage:{getItem:()=> 'token'},fetch:async()=>({ok:true,json:async()=>({open,opensAt:'2026-12-26T23:00:00.000Z',message:''})})};
  vm.runInNewContext(fs.readFileSync('public/guestbook.js','utf8'),context);
- await new Promise(resolve=>setImmediate(resolve));assert.equal(details.hidden,true);assert.equal(check.hidden,false);assert.match(availability.textContent,/27 d\u00e9cembre 2026.*minuit/);
- open=true;assert.equal(typeof poll,'function');listeners['wedding:arrival']();await new Promise(resolve=>setImmediate(resolve));assert.equal(details.hidden,false);assert.equal(field.disabled,false);assert.equal(availability.hidden,true);
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(details.hidden,false);assert.equal(cover['aria-disabled'],'true');assert.match(label.textContent,/DISPONIBLE/);assert.equal(check.hidden,false);assert.match(availability.textContent,/27 d\u00e9cembre 2026.*minuit/);
+ let prevented=false;cover.click({preventDefault(){prevented=true}});assert.equal(prevented,true);
+ open=true;assert.equal(typeof poll,'function');listeners['wedding:arrival']();await new Promise(resolve=>setImmediate(resolve));assert.equal(details.hidden,false);assert.equal(cover['aria-disabled'],'false');assert.equal(field.disabled,false);assert.equal(availability.hidden,true);
 });
