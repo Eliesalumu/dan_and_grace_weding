@@ -48,6 +48,20 @@ test('le choix apparaît après le scan et reste distinct pour les deux invités
  listeners['wedding:guest']({detail:{arrivedAt:null}});assert.equal(elements['#arrival-welcome'].hidden,true);
 });
 
+
+test('une commande depuis le carrousel garde la liste fermee et montre la confirmation a cote',async()=>{
+ const ids=['arrival-welcome','drink-people','drink-options','drink-loading','drink-status','drink-other-form','drink-other','drink-search','drink-categories','drink-selection','drink-selection-summary','drink-confirmation','drink-confirmation-art','drink-confirmation-copy'];
+ const elements=Object.fromEntries(ids.map(id=>['#'+id,element()])),listeners={};elements['.drink-picker']=element();elements['#drink-other-form'].hidden=true;
+ const person={person:'primary',name:'Jean',orders:[]},menu=[{label:'Castel',category:'Bi\u00e8res',art:'lager',isWater:false}];let scroll;
+ elements['#drink-confirmation'].scrollIntoView=options=>{scroll=options};
+ const document={querySelector:s=>elements[s],createElement:element,addEventListener(type,fn){listeners[type]=fn}};
+ const fetch=async(url,options)=>{if(options.method==='PUT')person.orders.push({id:1,drink:'Castel'});return {ok:true,json:async()=>({menu,people:[person]})}};
+ vm.runInNewContext(fs.readFileSync('public/drinks-guest.js','utf8'),{document,fetch,sessionStorage:{getItem:()=> 'token'},Date});
+ listeners['wedding:guest']({detail:{arrivedAt:'2026-12-27'}});await flush();elements['#drink-options'].children[0].click();await flush();
+ assert.equal(elements['#drink-selection'].attrs['data-expanded'],'false');assert.equal(elements['#drink-confirmation'].hidden,false);assert.match(elements['#drink-confirmation-copy'].textContent,/Castel/);assert.equal(scroll.block,'nearest');
+ const html=fs.readFileSync('public/invitation.html','utf8');assert.ok(html.indexOf('id="drink-confirmation"')<html.indexOf('id="drink-options"'));
+});
+
 test('le protocole voit les totaux, les sièges et peut gérer le stock',async()=>{
  const ids=['[data-panel="drinks"]','#drinks-staff-status','#drinks-inventory-form','#drinks-inventory-grid','#drinks-inventory-status','#drinks-stats','#drinks-summary','#drinks-list','#drinks-filter','#drinks-search','#drinks-refresh','[data-tab="drinks"]'];
  const elements=Object.fromEntries(ids.map(id=>[id,element()]));elements['#drinks-filter'].value='all';
