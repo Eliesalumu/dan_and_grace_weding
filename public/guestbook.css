@@ -106,3 +106,9 @@
 @media(max-width:650px){.guestbook-invitation .guestbook-book[open]>summary{min-height:240px;animation:none}.guestbook-book[open] .guestbook-cover-front{height:440px;transform-origin:center top;animation-name:guestbook-cover-turn-mobile}.guestbook-invitation .guestbook-page textarea{min-height:165px}}
 @keyframes guestbook-cover-turn-mobile{0%{transform:translateY(240px) rotateX(0);visibility:visible}99%{visibility:visible}100%{transform:translateY(240px) rotateX(180deg);visibility:hidden}}
 @media(prefers-reduced-motion:reduce){.guestbook-book[open] .guestbook-cover-front{animation:none;visibility:hidden}.guestbook-invitation .guestbook-page{animation:none}}
+
+/* L’action d’ouverture reste évidente sur la couverture. */
+.guestbook-cover-invitation{bottom:22px;left:18px;right:18px;min-height:48px;justify-content:center;gap:12px;padding:10px 14px;border:1px solid #f2dfb1;border-radius:5px;background:#e8d09a;color:#20392b;box-shadow:0 5px 18px #101e1755;font-size:11px;letter-spacing:.1em;transition:background .2s,transform .2s}
+.guestbook-cover:hover .guestbook-cover-invitation{background:#f3dfb0;transform:translateY(-2px)}
+.guestbook-cover-invitation span{font-size:20px}
+@media(prefers-reduced-motion:reduce){.guestbook-cover-invitation{transition:none}}
