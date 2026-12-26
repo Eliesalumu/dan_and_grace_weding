@@ -41,3 +41,54 @@
 #rsvp-prompt .response-status{min-height:20px;margin:18px 0 0;color:#455f49;font-size:14px;font-weight:600;line-height:1.5}
 @media(max-width:600px){#rsvp-prompt{padding:29px 16px 25px}#rsvp-prompt h2{font-size:clamp(30px,8vw,42px)}#rsvp-prompt .response-buttons{gap:9px}#rsvp-prompt .response-buttons button{min-height:82px;flex-direction:column;gap:7px;padding:10px 6px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){#rsvp-prompt .response-buttons button{transition:none}}
+
+/* Livre d’or : couverture reliée et pages intérieures. */
+.guestbook-invitation{max-width:900px;margin:72px auto 0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;text-align:center}
+.guestbook-intro{margin:0 auto 30px;padding:0 15px;text-align:center}
+.guestbook-invitation .guestbook-kicker{margin:0 0 13px;color:#a2845c;font-size:10px;font-weight:700;letter-spacing:.2em}
+.guestbook-intro h3{margin:0 0 10px;color:#344036;font:400 clamp(38px,5vw,56px)/1 var(--serif)}
+.guestbook-intro>p:last-child{margin:0;color:#756a5c;font-size:13px;line-height:1.6}
+.guestbook-availability{max-width:460px;margin:0 auto 16px;color:#6d6152;font-size:13px;line-height:1.6}
+.guestbook-invitation .guestbook-book[hidden]{display:none}
+.guestbook-book{position:relative;width:min(100%,340px);margin:0 auto;perspective:1800px;text-align:left;filter:drop-shadow(0 22px 24px #34291d38)}
+.guestbook-book[open]{display:grid;grid-template-columns:1fr 1fr;width:min(100%,760px);align-items:stretch}
+.guestbook-invitation .guestbook-book>summary{position:relative;display:block;width:100%;min-height:450px;margin:0;padding:0;border:0;border-radius:5px 18px 18px 5px;background:#243e30;color:#e7d3a5;cursor:pointer;list-style:none;overflow:hidden;transform-origin:right center;box-shadow:inset 7px 0 0 #152a20,inset 11px 0 12px #101e1770,6px 7px 0 #d2c3a8,9px 10px 0 #f4ead4}
+.guestbook-book>summary::-webkit-details-marker{display:none}
+.guestbook-invitation .guestbook-book>summary:focus-visible{outline:3px solid #bd9c5e;outline-offset:5px}
+.guestbook-cover-front{position:absolute;inset:17px 18px 17px 23px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 12px;border:1px solid #c2a16a;text-align:center;background:radial-gradient(ellipse at 50% 25%,#ffffff0a,transparent 58%)}
+.guestbook-cover-front:before{content:'';position:absolute;inset:5px;border:1px solid #bb9b605c;pointer-events:none}
+.guestbook-cover-ornament{margin-bottom:38px;color:#d5bb7d;font-size:24px}
+.guestbook-cover-overline,.guestbook-cover-invitation,.guestbook-cover-subtitle{font:700 9px var(--sans);letter-spacing:.22em}
+.guestbook-cover-title{margin:18px 0 17px;color:#f0e1bd;font:400 clamp(37px,5vw,47px)/1.05 var(--serif)}
+.guestbook-cover-title i{color:#c6a870;font-weight:400}
+.guestbook-cover-line{width:58px;height:1px;margin-bottom:17px;background:#c2a16a}
+.guestbook-cover-subtitle{font-size:11px;letter-spacing:.25em;text-transform:uppercase}
+.guestbook-cover-invitation{position:absolute;bottom:27px;display:flex;gap:13px;align-items:center;letter-spacing:.13em}
+.guestbook-cover-invitation span{font-size:18px;line-height:1}
+.guestbook-cover-inside{display:none}
+.guestbook-invitation .guestbook-book[open]>summary{min-height:525px;border-radius:8px 0 0 8px;background:linear-gradient(90deg,#eee3ce,#fbf6eb 85%,#e2d3bc);color:#574d3e;box-shadow:inset 12px 0 0 #263e30,inset -17px 0 24px #634d2d19;animation:guestbook-open .8s cubic-bezier(.2,.7,.2,1) both}
+.guestbook-book[open] .guestbook-cover-front{display:none}
+.guestbook-book[open] .guestbook-cover-inside{position:absolute;inset:30px 25px 26px 35px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;border:1px solid #cdbb9d;text-align:center}
+.guestbook-inside-ornament{margin-bottom:22px;color:#af9365;font-size:31px}
+.guestbook-inside-heading{color:#354a3a;font:400 38px/1.05 var(--serif)}
+.guestbook-inside-heading i,.guestbook-page h4 i{font-weight:400;color:#a4845b}
+.guestbook-inside-copy{max-width:210px;margin:24px auto;color:#786c5d;font:14px/1.75 var(--sans)}
+.guestbook-inside-signature{color:#927451;font:italic 23px var(--serif)}
+.guestbook-close-label{position:absolute;bottom:15px;color:#786447;font:700 10px var(--sans);letter-spacing:.06em}
+.guestbook-invitation .guestbook-page{position:relative;min-width:0;min-height:525px;margin:0;padding:40px 38px 30px;border-radius:0 8px 8px 0;background:linear-gradient(90deg,#e7dac5,#fdfaf1 10%,#faf4e9);box-shadow:inset 10px 0 18px #4b35231c,5px 7px 0 #e3d7c0,8px 10px 0 #faf2e1;animation:guestbook-page-arrive .6s ease both}
+.guestbook-page-number{display:block;color:#a18760;font:700 9px var(--sans);letter-spacing:.15em}
+.guestbook-page-ornament{display:block;margin:28px 0 12px;color:#af9166;font-size:18px}
+.guestbook-page h4{margin:0;color:#34483a;font:400 clamp(31px,4vw,42px)/1.03 var(--serif)}
+.guestbook-page-intro{margin:14px 0 23px;color:#796c5c;font:13px/1.6 var(--sans)}
+.guestbook-invitation .guestbook-page label{color:#635746;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.guestbook-invitation .guestbook-page textarea{box-sizing:border-box;min-height:135px;margin-top:10px;padding:12px 13px;border:1px solid #d3c4ac;border-radius:4px;background:#fffdf7;color:#403b33;font:15px/1.6 var(--sans)}
+.guestbook-invitation .guestbook-page textarea:focus{outline:2px solid #a88b60;outline-offset:2px}
+.guestbook-invitation .guestbook-page small{margin:9px 0 18px}
+.guestbook-submit{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:12px 16px;border:0;border-radius:4px;background:#344d3b;color:#fff;font:700 10px var(--sans);letter-spacing:.09em;cursor:pointer}
+.guestbook-submit span{font-size:18px;line-height:1}
+.guestbook-invitation .guestbook-status{margin:10px 0 0;color:#596b50;font-size:12px}
+@keyframes guestbook-open{from{transform:rotateY(90deg);opacity:.4}to{transform:rotateY(0);opacity:1}}
+@keyframes guestbook-page-arrive{from{opacity:.25}to{opacity:1}}
+@media(max-width:650px){.guestbook-invitation{margin-top:54px}.guestbook-book{width:min(88%,320px)}.guestbook-invitation .guestbook-book>summary{min-height:400px}.guestbook-book[open]{display:flex;flex-direction:column;width:min(100%,420px)}.guestbook-invitation .guestbook-book[open]>summary{min-height:200px;border-radius:8px 8px 0 0;transform-origin:center bottom;animation-name:guestbook-open-mobile}.guestbook-book[open] .guestbook-cover-inside{inset:18px 20px 16px 27px;padding:12px}.guestbook-inside-ornament{margin-bottom:4px;font-size:19px}.guestbook-inside-heading{font-size:26px}.guestbook-inside-copy{margin:8px auto;font-size:11px;line-height:1.4}.guestbook-inside-signature{font-size:17px}.guestbook-close-label{bottom:6px;font-size:9px}.guestbook-invitation .guestbook-page{min-height:0;padding:30px 25px 24px;border-radius:0 0 8px 8px}.guestbook-page-ornament{margin:18px 0 8px}}
+@keyframes guestbook-open-mobile{from{transform:rotateX(75deg);opacity:.4}to{transform:rotateX(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.guestbook-invitation .guestbook-book[open]>summary,.guestbook-invitation .guestbook-page{animation:none}}
