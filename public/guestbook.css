@@ -92,3 +92,17 @@
 @media(max-width:650px){.guestbook-invitation{margin-top:54px}.guestbook-book{width:min(88%,320px)}.guestbook-invitation .guestbook-book>summary{min-height:400px}.guestbook-book[open]{display:flex;flex-direction:column;width:min(100%,420px)}.guestbook-invitation .guestbook-book[open]>summary{min-height:200px;border-radius:8px 8px 0 0;transform-origin:center bottom;animation-name:guestbook-open-mobile}.guestbook-book[open] .guestbook-cover-inside{inset:18px 20px 16px 27px;padding:12px}.guestbook-inside-ornament{margin-bottom:4px;font-size:19px}.guestbook-inside-heading{font-size:26px}.guestbook-inside-copy{margin:8px auto;font-size:11px;line-height:1.4}.guestbook-inside-signature{font-size:17px}.guestbook-close-label{bottom:6px;font-size:9px}.guestbook-invitation .guestbook-page{min-height:0;padding:30px 25px 24px;border-radius:0 0 8px 8px}.guestbook-page-ornament{margin:18px 0 8px}}
 @keyframes guestbook-open-mobile{from{transform:rotateX(75deg);opacity:.4}to{transform:rotateX(0);opacity:1}}
 @media(prefers-reduced-motion:reduce){.guestbook-invitation .guestbook-book[open]>summary,.guestbook-invitation .guestbook-page{animation:none}}
+
+/* La couverture pivote autour de la reliure et révèle les pages. */
+.guestbook-book[open]{isolation:isolate;perspective:1600px}
+.guestbook-invitation .guestbook-book[open]>summary{z-index:2;overflow:visible;animation:none}
+.guestbook-book[open] .guestbook-cover-front{display:flex;z-index:4;inset:0;box-sizing:border-box;padding:25px;border:1px solid #b6955c;border-radius:5px 16px 16px 5px;background:radial-gradient(ellipse at 50% 25%,#3b5b45,#213a2c 75%);box-shadow:inset 8px 0 12px #12251b88,5px 5px 12px #30291f40;backface-visibility:hidden;transform-origin:left center;pointer-events:none;animation:guestbook-cover-turn 1.15s cubic-bezier(.4,0,.2,1) forwards}
+.guestbook-book[open] .guestbook-cover-inside{background:#faf5e9}
+.guestbook-invitation .guestbook-page{background:linear-gradient(90deg,#e8dbc7 0,#faf5e9 10%,#fffdf6 38%,#f9f2e5 100%);animation:guestbook-page-arrive .35s ease both}
+.guestbook-invitation .guestbook-page textarea{min-height:190px;padding:6px 2px;border:0;border-radius:0;background:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,#d5c9b5 32px,#d5c9b5 33px);color:#504638;font:italic 21px/33px var(--serif);resize:vertical}
+.guestbook-invitation .guestbook-page textarea::placeholder{color:#aa9b87;opacity:1}
+.guestbook-invitation .guestbook-page textarea:focus{outline:2px solid #b29a74;outline-offset:5px}
+@keyframes guestbook-cover-turn{0%{transform:translateX(100%) rotateY(0);visibility:visible}99%{visibility:visible}100%{transform:translateX(100%) rotateY(-180deg);visibility:hidden}}
+@media(max-width:650px){.guestbook-invitation .guestbook-book[open]>summary{min-height:240px;animation:none}.guestbook-book[open] .guestbook-cover-front{height:440px;transform-origin:center top;animation-name:guestbook-cover-turn-mobile}.guestbook-invitation .guestbook-page textarea{min-height:165px}}
+@keyframes guestbook-cover-turn-mobile{0%{transform:translateY(240px) rotateX(0);visibility:visible}99%{visibility:visible}100%{transform:translateY(240px) rotateX(180deg);visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.guestbook-book[open] .guestbook-cover-front{animation:none;visibility:hidden}.guestbook-invitation .guestbook-page{animation:none}}
