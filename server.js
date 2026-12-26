@@ -456,7 +456,7 @@ const server = http.createServer(async (req,res)=>{
     return serializeGuestPlacement(async()=>{
      const place=await resolveGuestPlacement(table,seat,requestedPartnerSeat,!!partnerName,id);if(place.error==='occupied')return send(res,409,{error:'L’un de ces sièges est déjà attribué.'});if(place.error)return send(res,400,{error:'Choisissez une table existante et un siège disponible pour chaque personne.'});
      const target=place.table?await db.prepare('SELECT name_key FROM whatsapp_highlight_targets WHERE table_key=? AND name_key=?').get(whatsappTableKey(place.table),whatsappNameKey(name)):null;
-     try{const result=await db.prepare("UPDATE guests SET seated_at=CASE WHEN COALESCE(table_name,'')=COALESCE(?,'') AND COALESCE(seat,0)=COALESCE(CAST(? AS INTEGER),0) AND COALESCE(partner_seat,0)=COALESCE(CAST(? AS INTEGER),0) THEN seated_at ELSE NULL END,name=?,title=?,partner_name=?,partner_title=?,table_name=?,seat=?,partner_seat=?,highlight_whatsapp=CASE WHEN ?=1 THEN 1 ELSE highlight_whatsapp END WHERE id=?").run(place.table,place.seat,place.partnerSeat,name,title,partnerName||null,partnerName?partnerTitle:null,place.table,place.seat,place.partnerSeat,target?1:0,id);if(!result.changes)return send(res,404,{error:'Invité introuvable.'})}catch(e){if(String(e).includes('UNIQUE'))return send(res,409,{error:'L’un de ces sièges est déjà attribué.'});throw e}
+     try{const result=await db.prepare("UPDATE guests SET seated_at=CASE WHEN COALESCE(table_name,'')=COALESCE(?,'') AND COALESCE(seat,0)=COALESCE(CAST(? AS INTEGER),0) AND COALESCE(partner_seat,0)=COALESCE(CAST(? AS INTEGER),0) AND COALESCE(partner_name,'')=COALESCE(?,'') THEN seated_at ELSE NULL END,name=?,title=?,partner_name=?,partner_title=?,table_name=?,seat=?,partner_seat=?,highlight_whatsapp=CASE WHEN ?=1 THEN 1 ELSE highlight_whatsapp END WHERE id=?").run(place.table,place.seat,place.partnerSeat,partnerName||null,name,title,partnerName||null,partnerName?partnerTitle:null,place.table,place.seat,place.partnerSeat,target?1:0,id);if(!result.changes)return send(res,404,{error:'Invité introuvable.'})}catch(e){if(String(e).includes('UNIQUE'))return send(res,409,{error:'L’un de ces sièges est déjà attribué.'});throw e}
      if((existing.partner_name||'')!==partnerName){await db.prepare("DELETE FROM drink_choices WHERE guest_id=? AND person='partner'").run(id);await db.prepare("DELETE FROM drink_orders WHERE guest_id=? AND person='partner'").run(id)}
      await audit(role,'modification invité',id);return send(res,200,{ok:true});
     });
@@ -499,9 +499,10 @@ const server = http.createServer(async (req,res)=>{
    }
    if(route==='/api/admin/tables/availability' && method==='GET'){
     const tables=await db.prepare('SELECT * FROM floor_tables ORDER BY name').all();
-    const occupied=await db.prepare('SELECT table_name,seat,partner_seat FROM guests WHERE table_name IS NOT NULL AND seat IS NOT NULL').all();
+    const excludeId=clean(url.searchParams.get('excludeGuestId'));
+    const occupied=await db.prepare('SELECT id,table_name,seat,partner_seat FROM guests WHERE table_name IS NOT NULL AND seat IS NOT NULL').all();
     return send(res,200,tables.map(table=>{
-     const taken=new Set(occupied.filter(guest=>guest.table_name===table.name).flatMap(guest=>[guest.seat,guest.partner_seat]).filter(Boolean));
+     const taken=new Set(occupied.filter(guest=>guest.id!==excludeId&&tableKey(guest.table_name)===tableKey(table.name)).flatMap(guest=>[guest.seat,guest.partner_seat]).filter(Boolean));
      const availableSeats=Array.from({length:table.capacity},(_,i)=>i+1).filter(seat=>!taken.has(seat));
      return {name:table.name,capacity:table.capacity,availableSeats};
     }));

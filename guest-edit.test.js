@@ -1,0 +1,31 @@
+const {test,after}=require('node:test');
+const assert=require('node:assert/strict');
+process.env.WEDDING_DB=':memory:';
+const server=require('./server');after(()=>server.close());
+
+test('changer le placement et ajouter une deuxième personne conserve le lien et met à jour l’invitation',async()=>{
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const base='http://127.0.0.1:'+server.address().port;
+ const call=(path,options={})=>fetch(base+path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});
+ const json=(method,data,headers={})=>({method,headers,body:JSON.stringify(data)});
+ const login=async(role,password)=>{const response=await call('/api/login',json('POST',{role,password}));return {Cookie:response.headers.get('set-cookie').split(';')[0]}};
+ const admin=await login('admin','admin-demo'),staff=await login('staff','protocole-demo');
+ for(const name of ['Ancienne','Nouvelle'])assert.equal((await call('/api/admin/tables',json('POST',{name,capacity:3},admin))).status,201);
+ let response=await call('/api/admin/guests',json('POST',{name:'Jean',title:'mr',invitationType:'individual',table:'Ancienne',seat:1},admin));assert.equal(response.status,201);
+ const created=await response.json(),id=created.guest.id,guest={Authorization:'Bearer '+created.token};
+ assert.equal((await call('/api/staff/checkin',json('POST',{id},staff))).status,200);
+ assert.equal((await call('/api/staff/seated',json('POST',{id},staff))).status,200);
+ let availability=await (await call('/api/admin/tables/availability?excludeGuestId='+encodeURIComponent(id),{headers:admin})).json();
+ assert.deepEqual(availability.find(t=>t.name==='Ancienne').availableSeats,[1,2,3]);
+ response=await call('/api/admin/guest',json('PUT',{id,name:'Jean',title:'mr',partnerName:'Marie',partnerTitle:'mme',table:'nouvelle',seat:1,partnerSeat:2},admin));assert.equal(response.status,200);
+ const me=await (await call('/api/me',{headers:guest})).json();assert.equal(me.guest.table,'Nouvelle');assert.equal(me.guest.seat,1);assert.equal(me.guest.partnerSeat,2);assert.equal(me.guest.partnerName,'Marie');assert.equal(me.guest.guestCount,2);assert.ok(me.guest.arrivedAt);assert.equal(me.guest.seatedAt,null);
+ const link=await (await call('/api/admin/invitation-link',json('POST',{id},admin))).json();assert.equal(link.token,created.token);
+ const floorplan=await (await call('/api/floorplan',{headers:guest})).json();assert.equal(floorplan.myTable,'Nouvelle');assert.equal(floorplan.myPartnerSeat,2);
+ const conflict=await call('/api/admin/guests',json('POST',{name:'Autre',table:'Ancienne',seat:2},admin));assert.equal(conflict.status,201);
+ response=await call('/api/admin/guest',json('PUT',{id,name:'Jean',title:'mr',partnerName:'Marie',partnerTitle:'mme',table:'Ancienne',seat:2,partnerSeat:3},admin));assert.equal(response.status,409);
+ const unchanged=await (await call('/api/me',{headers:guest})).json();assert.equal(unchanged.guest.table,'Nouvelle');
+ availability=await (await call('/api/admin/tables/availability',{headers:admin})).json();assert.deepEqual(availability.find(t=>t.name==='Ancienne').availableSeats,[1,3]);
+ assert.equal((await call('/api/staff/seated',json('POST',{id},staff))).status,200);
+ response=await call('/api/admin/guest',json('PUT',{id,name:'Jean',title:'mr',partnerName:'Jeanne',partnerTitle:'mme',table:'Nouvelle',seat:1,partnerSeat:2},admin));assert.equal(response.status,200);
+ const changedPartner=await (await call('/api/me',{headers:guest})).json();assert.equal(changedPartner.guest.partnerName,'Jeanne');assert.equal(changedPartner.guest.seatedAt,null);assert.ok(changedPartner.guest.arrivedAt);
+});
