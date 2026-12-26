@@ -115,3 +115,30 @@
 #arrival-welcome{padding-bottom:24px}
 #arrival-welcome + .guestbook-invitation{margin:24px auto 48px;padding:0 18px}
 @media(max-width:600px){#arrival-welcome{padding-bottom:20px}#arrival-welcome + .guestbook-invitation{margin:20px auto 40px;padding:0 16px}}
+
+/* La couverture et la page gardent exactement le même cadre. */
+.guestbook-book,.guestbook-book[open]{--book-height:450px;display:block;width:min(100%,340px);margin:0 auto}
+.guestbook-invitation .guestbook-book>summary{height:var(--book-height);min-height:0;box-sizing:border-box}
+.guestbook-invitation .guestbook-book[open]>summary{position:absolute;inset:0;z-index:2;width:100%;height:var(--book-height);min-height:0;border:0;background:transparent;box-shadow:none;pointer-events:none}
+.guestbook-book[open] .guestbook-cover-front{inset:0;height:100%;transform-origin:left center;animation:guestbook-cover-fixed-turn 1.15s cubic-bezier(.4,0,.2,1) forwards}
+.guestbook-book[open] .guestbook-cover-inside{inset:12px 12px auto auto;z-index:5;display:block;width:auto;padding:0;border:0;background:transparent;pointer-events:auto}
+.guestbook-book[open] .guestbook-cover-inside>*:not(.guestbook-close-label){display:none}
+.guestbook-book[open] .guestbook-close-label{position:static;display:block;padding:9px 11px;border:1px solid #d5c6ae;border-radius:4px;background:#fffaf1;color:#594a36;font:700 10px var(--sans);cursor:pointer}
+.guestbook-invitation .guestbook-page{box-sizing:border-box;height:var(--book-height);min-height:0;margin:0;padding:38px 28px 24px;border-radius:5px 10px 10px 5px;overflow-y:auto}
+.guestbook-page-ornament{margin:14px 0 8px}
+.guestbook-page h4{font-size:32px}
+.guestbook-page-intro{margin:10px 0 14px}
+.guestbook-invitation .guestbook-page textarea{min-height:110px;height:110px}
+.guestbook-invitation .guestbook-page small{margin:8px 0 12px}
+@keyframes guestbook-cover-fixed-turn{0%{transform:rotateY(0);visibility:visible}99%{visibility:visible}100%{transform:rotateY(-160deg);visibility:hidden}}
+@media(max-width:650px){.guestbook-book,.guestbook-book[open]{--book-height:400px;width:min(88%,320px)}.guestbook-invitation .guestbook-book[open]>summary{height:var(--book-height);min-height:0}.guestbook-book[open] .guestbook-cover-front{height:100%;animation-name:guestbook-cover-fixed-turn}.guestbook-invitation .guestbook-page{height:var(--book-height);padding:32px 24px 20px}.guestbook-invitation .guestbook-page textarea{min-height:85px;height:85px}}
+@media(prefers-reduced-motion:reduce){.guestbook-book[open] .guestbook-cover-front{animation:none;visibility:hidden}}
+.guestbook-invitation .guestbook-page{padding:36px 24px 16px}
+.guestbook-page-ornament{display:none}
+.guestbook-page h4{margin-top:16px;font-size:28px}
+.guestbook-page-intro{margin:7px 0 10px;font-size:12px;line-height:1.4}
+.guestbook-invitation .guestbook-page textarea{height:80px;min-height:80px;margin-top:4px}
+.guestbook-invitation .guestbook-page small{margin:6px 0 8px;font-size:10px;line-height:1.35}
+.guestbook-invitation .guestbook-submit{min-height:42px;padding:10px 12px}
+.guestbook-invitation .guestbook-status:empty{display:none}
+@media(max-width:650px){.guestbook-invitation .guestbook-page{padding:34px 22px 14px}.guestbook-invitation .guestbook-page textarea{height:75px;min-height:75px}}

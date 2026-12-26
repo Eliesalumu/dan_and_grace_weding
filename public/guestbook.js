@@ -1,6 +1,11 @@
 ﻿(() => {
  const form=document.querySelector('#guestbook-form'),field=document.querySelector('#guestbook-message'),status=document.querySelector('#guestbook-status'),button=form.querySelector('button');
  const details=document.querySelector('#guestbook-details'),availability=document.querySelector('#guestbook-availability'),check=document.querySelector('#guestbook-check');
+ const cover=document.querySelector('#guestbook-open'),openingSound=document.querySelector('#guestbook-opening-sound');
+ cover?.addEventListener('click',()=>{
+  if(details.open||details.hidden||!openingSound)return;
+  try{openingSound.volume=.4;openingSound.currentTime=0;const playback=openingSound.play();if(playback&&typeof playback.catch==='function')playback.catch(()=>{})}catch{}
+ });
  let opened=false,loading=false,loadedMessage=false;
  const request=async(options={})=>{
   const response=await fetch('/api/guestbook',{...options,headers:{'Content-Type':'application/json',Authorization:'Bearer '+(sessionStorage.getItem('wedding-invitation')||'')}});

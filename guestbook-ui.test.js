@@ -10,6 +10,19 @@ test('le livre suit la section boissons et précède le programme',()=>{
  assert.match(html,/<\/section><\/section>\s*<div class="guestbook-invitation" id="livre-dor">/);
 });
 
+test('le son joue à l’ouverture, pas à la fermeture ni quand le livre est indisponible',async()=>{
+ const button={disabled:false},field={value:'',disabled:false,focus(){}},status={textContent:''};
+ const form={querySelector:()=>button,addEventListener(){}};
+ const details={hidden:true,open:false},cover={addEventListener(type,handler){this[type]=handler}},sound={plays:0,play(){this.plays++;return Promise.resolve()}};
+ const elements={'#guestbook-form':form,'#guestbook-message':field,'#guestbook-status':status,'#guestbook-details':details,'#guestbook-open':cover,'#guestbook-opening-sound':sound,'#guestbook-availability':{},'#guestbook-check':{addEventListener(){}}};
+ const document={querySelector:s=>elements[s],addEventListener(){}};
+ vm.runInNewContext(fs.readFileSync('public/guestbook.js','utf8'),{document,setInterval(){},Intl,Date,sessionStorage:{getItem:()=> 'token'},fetch:async()=>({ok:true,json:async()=>({open:true})})});
+ await new Promise(resolve=>setImmediate(resolve));
+ cover.click();assert.equal(sound.plays,1);assert.equal(sound.volume,.4);
+ details.open=true;cover.click();assert.equal(sound.plays,1);
+ details.open=false;details.hidden=true;cover.click();assert.equal(sound.plays,1);
+});
+
 test('un invité retrouve et modifie son mot depuis le formulaire',async()=>{
  const button={disabled:false},field={value:'',disabled:false,focus(){}},status={textContent:''},form={querySelector:()=>button,addEventListener(type,handler){this[type]=handler}};
  const elements={'#guestbook-form':form,'#guestbook-message':field,'#guestbook-status':status,'#guestbook-details':{hidden:true},'#guestbook-availability':{hidden:false,textContent:''},'#guestbook-check':{hidden:true,addEventListener(type,fn){this[type]=fn}}},calls=[];
