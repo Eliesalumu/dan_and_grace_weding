@@ -33,7 +33,7 @@ test('le choix apparaît après le scan et reste distinct pour les deux invités
  elements['#drink-selection-summary'].click({preventDefault(){}});assert.equal(elements['#drink-selection'].attrs['data-expanded'],'true');
  const castel=elements['#drink-options'].children.find(option=>option.children[1]?.children[0]?.textContent==='Castel');assert.equal(castel.children[0].attrs['data-art'],'lager');
  assert.equal(castel.children[0].children[0].src,'/drink-brands/castel-card.webp');
- assert.deepEqual(elements['#drink-options'].children.slice(0,4).map(option=>option.children[1].children[0].textContent),['Eau','Castel','Coca-Cola','Maltina']);
+ assert.deepEqual(elements['#drink-options'].children.slice(0,4).map(option=>option.children[1].children[0].textContent),['Eau','Castel','Maltina','Coca-Cola']);
  const unavailable=elements['#drink-options'].children.find(option=>option.children[1]?.children[0]?.textContent==='Primus');assert.equal(unavailable.disabled,true);assert.match(allText(unavailable),/Épuisée/);
  elements['#drink-people'].children[1].click();castel.click();await flush();
  assert.equal(people[0].drink,'Castel');assert.equal(people[1].drink,null);assert.match(elements['#drink-status'].textContent,/Marie/);

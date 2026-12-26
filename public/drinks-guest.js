@@ -54,7 +54,7 @@
     const count=ordersOf(person).length,button=document.createElement('button');button.type='button';button.className='drink-person';button.textContent=person.name+' seulement'+(count?' · '+count:'');button.disabled=busy;button.setAttribute('aria-pressed',String(person.person===active));button.addEventListener('click',()=>{active=person.person;otherForm.hidden=true;confirmation.hidden=true;status.textContent='';render()});people.append(button);
    });
   }
-  const popular=['Eau','Castel','Coca-Cola','Maltina','Primus','Fanta','Doppel Energy Malt','Mützig Lager','Sprite','XXL Energy','Turbo King','Top Orange','Energy Malt'],popularRank=new Map(popular.map((label,index)=>[label,index]));
+  const popular=['Eau','Castel','Likofi','Beaufort','Heineken','Primus','Turbo King','Tembo','Maltina','Energy Malt','Vital\u2019O','Coca-Cola','Fanta','XXL Energy','Sprite','Top Orange','Top Tropical','Top Grenadine','Doppel Energy Malt','M\u00fctzig Lager'],popularRank=new Map(popular.map((label,index)=>[label,index]));
   const categoryOrder=['Eau et jus','Bières','Sucrés','Malts','Vins'],categoryLabels={'Eau et jus':'Eau & jus'};
   ['Populaires',...categoryOrder.filter(name=>data.menu.some(item=>item.category===name)),'Tout'].forEach(name=>{
    const button=document.createElement('button');button.type='button';button.className='drink-category';button.textContent=categoryLabels[name]||name;button.setAttribute('aria-pressed',String(category===name));button.addEventListener('click',()=>{category=name;search.value='';render()});categories.append(button);
