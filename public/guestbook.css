@@ -110,3 +110,8 @@
 .guestbook-cover:hover .guestbook-cover-invitation{background:#f3dfb0;transform:translateY(-2px)}
 .guestbook-cover-invitation span{font-size:20px}
 @media(prefers-reduced-motion:reduce){.guestbook-cover-invitation{transition:none}}
+
+/* Le livre suit directement les boissons après l’arrivée. */
+#arrival-welcome{padding-bottom:24px}
+#arrival-welcome + .guestbook-invitation{margin:24px auto 48px;padding:0 18px}
+@media(max-width:600px){#arrival-welcome{padding-bottom:20px}#arrival-welcome + .guestbook-invitation{margin:20px auto 40px;padding:0 16px}}

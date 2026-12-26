@@ -3,6 +3,13 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 
+test('le livre suit la section boissons et précède le programme',()=>{
+ const html=fs.readFileSync('public/invitation.html','utf8');
+ const drinks=html.indexOf('id="arrival-welcome"'),book=html.indexOf('id="livre-dor"'),program=html.indexOf('id="carte"');
+ assert.ok(drinks>=0&&drinks<book&&book<program);
+ assert.match(html,/<\/section><\/section>\s*<div class="guestbook-invitation" id="livre-dor">/);
+});
+
 test('un invité retrouve et modifie son mot depuis le formulaire',async()=>{
  const button={disabled:false},field={value:'',disabled:false,focus(){}},status={textContent:''},form={querySelector:()=>button,addEventListener(type,handler){this[type]=handler}};
  const elements={'#guestbook-form':form,'#guestbook-message':field,'#guestbook-status':status,'#guestbook-details':{hidden:true},'#guestbook-availability':{hidden:false,textContent:''},'#guestbook-check':{hidden:true,addEventListener(type,fn){this[type]=fn}}},calls=[];
