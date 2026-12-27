@@ -253,6 +253,7 @@ const server = http.createServer(async (req,res)=>{
     const targets=x.person==='both'&&g.partner_name?['primary','partner']:[x.person];
     if(!targets.every(person=>drinkPersonExists(g,person))||!drink)return send(res,400,{error:'Choisissez une personne et une boisson valide.'});
     const outcome=await serializeDrinkOrder('inventory',async()=>{
+     const active=await db.prepare('SELECT revoked FROM guests WHERE id=?').get(g.id);if(!active||active.revoked)return {invalidGuest:true};
      if(!await drinkOrdersOpen())return {closed:true};
      if(!isWaterDrink(drink)){
       const nowMs=Date.now(),nextTimes=[];
@@ -268,6 +269,7 @@ const server = http.createServer(async (req,res)=>{
      for(const person of targets)await saveDrink(g,person,drink);
      return {ok:true};
     });
+    if(outcome.invalidGuest)return send(res,401,{error:'Invitation invalide ou révoquée.'});
     if(outcome.closed)return send(res,423,{error:'Les commandes de boissons sont momentanément fermées. Notre équipe vous indiquera leur réouverture.',orderingOpen:false});
     if(outcome.nextAt)return send(res,429,{error:'Patientez encore un peu avant une nouvelle boisson. L’eau reste disponible à tout moment.',retryAfterMs:outcome.nextAt-Date.now(),nextOrderAt:new Date(outcome.nextAt).toISOString()});
     if(outcome.insufficientQuantity)return send(res,409,{error:'Désolés, il n’en reste pas assez pour deux. Choisissez une autre boisson ou commandez séparément.',insufficientQuantity:true});
@@ -392,7 +394,8 @@ const server = http.createServer(async (req,res)=>{
     if(!g||g.revoked)return send(res,404,{error:'Invitation inconnue ou révoquée.'});
     if(!g.arrived_at&&await getSetting('experience_open')!=='1')return send(res,409,{error:'Enregistrez d’abord son arrivée.'});
     if(!drinkPersonExists(g,x.person)||!drink)return send(res,400,{error:'Choisissez une personne et une boisson valide.'});
-    const reservation=await serializeDrinkOrder('inventory',async()=>{const stock=await reserveDrink(drink,1);if(!stock.ok)return stock;await saveDrink(g,x.person,drink);return {ok:true}});
+    const reservation=await serializeDrinkOrder('inventory',async()=>{const active=await db.prepare('SELECT revoked FROM guests WHERE id=?').get(g.id);if(!active||active.revoked)return {invalidGuest:true};const stock=await reserveDrink(drink,1);if(!stock.ok)return stock;await saveDrink(g,x.person,drink);return {ok:true}});
+    if(reservation.invalidGuest)return send(res,404,{error:'Invitation inconnue ou révoquée.'});
     if(!reservation.ok)return send(res,409,{error:reservation.insufficientQuantity?'Il ne reste pas assez de cette boisson.':'Cette boisson est épuisée. Choisissez-en une autre.',...reservation});
     return send(res,200,{ok:true});
    }
@@ -477,9 +480,9 @@ const server = http.createServer(async (req,res)=>{
     try{return send(res,200,{token:openInvitation(g.invitation_cipher,id),guest:publicGuest(g)})}catch{return send(res,409,{error:'Ce lien ne peut pas être retrouvé. Vous pouvez en créer un nouveau.',renewRequired:true})}
    }
    if(route==='/api/admin/guest' && method==='DELETE'){
-    const x=await body(req),id=clean(x.id),g=await db.prepare('SELECT * FROM guests WHERE id=?').get(id);
-    if(!g)return send(res,404,{error:'Invité introuvable.'});
-    await db.prepare('DELETE FROM guests WHERE id=?').run(id);await audit(role,'suppression invité',id);
+    const x=await body(req),id=clean(x.id),result=await serializeDrinkOrder('inventory',()=>db.deleteGuest(id));
+    if(!result.changes)return send(res,404,{error:'Invité introuvable.'});
+    await audit(role,'suppression invité',id);
     return send(res,200,{ok:true});
    }
    if(route==='/api/admin/revoke' && method==='POST'){

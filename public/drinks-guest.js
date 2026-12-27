@@ -60,7 +60,7 @@
    const button=document.createElement('button');button.type='button';button.className='drink-category';button.textContent=categoryLabels[name]||name;button.setAttribute('aria-pressed',String(category===name));button.addEventListener('click',()=>{category=name;search.value='';render()});categories.append(button);
   });
   const term=search.value.trim().toLocaleLowerCase('fr');
-const visible=data.menu.filter(item=>term?item.label.toLocaleLowerCase('fr').includes(term):(category==='Tout'||(category==='Populaires'?popularRank.has(item.label):item.category===category))).sort((first,second)=>category==='Populaires'&&!term?Number(first.available===false)-Number(second.available===false)||popularRank.get(first.label)-popularRank.get(second.label):0);
+  const visible=data.menu.filter(item=>term?item.label.toLocaleLowerCase('fr').includes(term):(category==='Tout'||(category==='Populaires'?item.available!==false:item.category===category))).sort((first,second)=>category==='Populaires'&&!term?(popularRank.get(first.label)??Infinity)-(popularRank.get(second.label)??Infinity)||first.label.localeCompare(second.label,'fr'):0);
   visible.forEach(item=>{
    const button=document.createElement('button');button.type='button';button.className='drink-option'+(item.available===false?' is-unavailable':'');button.disabled=busy||item.available===false;button.setAttribute('aria-pressed',String(selectedLatest?.drink===item.label));
    const art=visual(item),copy=document.createElement('span');copy.className='drink-option-copy';const label=document.createElement('strong');label.textContent=item.label;const categoryLabel=document.createElement('small');categoryLabel.textContent=item.available===false?'Épuisée · faites un autre choix':item.isWater?'Disponible à tout moment':item.category;copy.append(label,categoryLabel);
@@ -90,7 +90,7 @@ const visible=data.menu.filter(item=>term?item.label.toLocaleLowerCase('fr').inc
  }
  async function sync(){
   if(syncing||busy||!data||!otherForm.hidden)return;syncing=true;const current=generation;
-  try{const result=await request();if(current===generation&&arrived&&!busy&&data&&(result.orderingOpen!==data.orderingOpen||JSON.stringify(result.people)!==JSON.stringify(data.people))){data=result;status.textContent='';render()}}catch{}finally{syncing=false}
+  try{const result=await request();if(current===generation&&arrived&&!busy&&data&&(result.orderingOpen!==data.orderingOpen||JSON.stringify(result.people)!==JSON.stringify(data.people)||JSON.stringify(result.menu)!==JSON.stringify(data.menu))){data=result;status.textContent='';render()}}catch{}finally{syncing=false}
  }
  otherForm.addEventListener('submit',event=>{event.preventDefault();if(other.value.trim())choose({label:other.value.trim(),art:'water',isWater:isWaterLabel(other.value)})});
  document.addEventListener('wedding:guest',event=>{

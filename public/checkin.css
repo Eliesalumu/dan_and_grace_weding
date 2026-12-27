@@ -15,3 +15,24 @@
 .arrival-error{background:#fff1ec;border-color:#e0b9aa;color:#713c32}
 .arrival-error .arrival-kicker{color:#a25b4b}
 @media(max-width:600px){.arrival-result{padding:22px}.arrival-place>div{flex:1;min-width:110px}.arrival-actions .button{flex:1;min-width:180px}}
+@media(max-width:760px){
+ .workspace .arrival-result.protocol-result:not([hidden]){position:fixed;z-index:10000;inset:0;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;width:100%;height:100vh;height:100dvh;max-height:100dvh;margin:0;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));overflow-y:auto;border:0;border-radius:0}
+ .workspace .protocol-result .arrival-kicker{margin:0;font-size:9px}
+ .workspace .protocol-result h3{margin:0;font-size:clamp(18px,2.8vh,24px);line-height:1.05}
+ .workspace .protocol-result .arrival-name{margin:0;font-size:clamp(17px,2.7vh,23px);line-height:1.1}
+ .workspace .protocol-result .arrival-place{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:2px 0}
+ .workspace .protocol-result .arrival-place>div{min-width:0;padding:6px 10px}
+ .workspace .protocol-result .arrival-place span{font-size:9px}
+ .workspace .protocol-result .arrival-place strong{margin-top:1px;font-size:clamp(18px,3.1vh,25px);line-height:1.05}
+ .workspace .protocol-result .arrival-status,.workspace .protocol-result .arrival-rsvp{margin:0;font-size:11px;line-height:1.25}
+ .workspace .protocol-result .arrival-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:2px 0}
+ .workspace .protocol-result .arrival-actions .button{box-sizing:border-box;width:100%;min-width:0;min-height:38px;margin:0;padding:6px;font-size:11px;line-height:1.2}
+ .workspace .protocol-result .arrival-actions .button[hidden]{display:none}
+ .workspace .protocol-result .arrival-plan-details{position:relative;flex:1 0 120px;min-height:120px;margin:2px 0 0;overflow:hidden}
+ .workspace .protocol-result .arrival-plan-details:not([open]){flex:0 0 auto;min-height:0}
+ .workspace .protocol-result .arrival-plan-details[open]{display:block}
+ .workspace .protocol-result .arrival-plan-details summary{flex:0 0 auto;padding:8px 10px;font-size:12px;line-height:1.2}
+ .workspace .protocol-result #arrival-plan-status{flex:0 0 auto;margin:4px 10px;font-size:11px;line-height:1.2}
+ .workspace .protocol-result .arrival-plan-details .mini-plan{position:absolute;inset:68px 0 0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:0;height:auto;margin:0;overflow:hidden}
+ .workspace .protocol-result .arrival-plan-details .mini-plan>svg{display:block;width:auto;height:100%;max-width:100%;max-height:100%}
+}

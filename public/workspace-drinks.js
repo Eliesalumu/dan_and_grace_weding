@@ -1,6 +1,6 @@
 (() => {
  const $=s=>document.querySelector(s),panel=$('[data-panel="drinks"]'),status=$('#drinks-staff-status'),inventoryForm=$('#drinks-inventory-form'),inventoryGrid=$('#drinks-inventory-grid'),inventoryStatus=$('#drinks-inventory-status'),stats=$('#drinks-stats'),summary=$('#drinks-summary'),list=$('#drinks-list'),filter=$('#drinks-filter'),search=$('#drinks-search');
- let data=null,loading=false,busy=false,inventoryControls=[];
+ let data=null,loading=false,busy=false,inventoryControls=[],revision=0;
  const request=async(url,method='GET',body)=>{const response=await fetch(url,{method,headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const result=await response.json();if(!response.ok)throw Error(result.error||'Une erreur est survenue.');return result};
  const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node};
  const accessControl=el('section',undefined,'drinks-order-control'),accessCopy=el('div',undefined,'drinks-order-control-copy'),accessLabel=el('span','COMMANDES DES INVITÉS','drinks-order-control-label'),accessTitle=el('strong','Chargement…'),accessDescription=el('small','Vérification de l’accès aux commandes.'),accessButton=el('button','Modifier','button drinks-order-control-button');
@@ -18,10 +18,10 @@
   groups.forEach((items,category)=>{const section=el('fieldset',undefined,'drinks-inventory-group');section.append(el('legend',category));items.forEach(item=>{const card=el('label',undefined,'drinks-inventory-item'+(item.available===false?' is-out':'')),toggle=el('input'),copy=el('span',undefined,'drinks-inventory-copy'),quantity=el('input');toggle.type='checkbox';toggle.checked=item.available!==false;toggle.setAttribute('aria-label',item.label+' disponible');quantity.type='number';quantity.min='0';quantity.max='100000';quantity.step='1';quantity.inputMode='numeric';quantity.placeholder='Qté facultative';quantity.value=item.quantity===null||item.quantity===undefined?'':String(item.quantity);quantity.setAttribute('aria-label','Quantité de '+item.label);copy.append(el('strong',item.label),el('small',item.available===false?'Épuisée':item.quantity===null||item.quantity===undefined?'Disponible · sans compteur':item.quantity+' restante'+(item.quantity>1?'s':'')));card.append(toggle,copy,quantity);section.append(card);inventoryControls.push({item,toggle,quantity})});inventoryGrid.append(section)});
   const available=data.menu.filter(item=>item.available!==false).length;inventoryStatus.textContent=available+' disponible'+(available>1?'s':'')+' · '+(data.menu.length-available)+' épuisée'+(data.menu.length-available>1?'s':'');
  }
- function render(){
+ function render({preserveEditors=false}={}){
   if(!data)return;const all=data.people,allOrders=all.flatMap(person=>ordersOf(person));
   renderAccess();
-  renderInventory();
+  if(!preserveEditors||!inventoryForm.closest?.('details')?.open)renderInventory();
   const missing=all.filter(person=>!ordersOf(person).length),pending=allOrders.filter(order=>!order.servedAt),served=allOrders.filter(order=>order.servedAt);
   stats.replaceChildren();[['Arrivés',all.length,'arrived'],['À demander',missing.length,'missing'],['À servir',pending.length,'pending'],['Servies',served.length,'served']].forEach(([label,count,tone])=>{const box=el('div',undefined,'drinks-stat drinks-stat-'+tone);box.append(el('strong',String(count)),el('span',label));stats.append(box)});
   summary.replaceChildren();const tables=new Map();
@@ -38,11 +38,14 @@
    const guests=el('div',undefined,'drinks-table-guests');people.sort((a,b)=>(Number(a.seat)||999)-(Number(b.seat)||999)||a.name.localeCompare(b.name,'fr')).forEach(person=>{const personOrders=ordersOf(person),row=el('div',undefined,'drinks-table-guest'),identity=el('span',undefined,'drinks-table-identity'),seat=el('b',seatLabel(person),'drinks-seat-badge'),choice=el('strong',personOrders.length?orderSummary(person):'Choix à demander');identity.append(seat,el('span',person.name));if(personOrders.length&&personOrders.every(order=>order.servedAt))row.className+=' is-served';else if(!personOrders.length)row.className+=' is-missing';row.append(identity,choice);personOrders.filter(order=>!order.servedAt).forEach(order=>{const served=el('button','✓ Servir '+order.drink);served.type='button';served.addEventListener('click',()=>update('/api/staff/drinks/served','POST',{id:person.id,person:person.person,orderId:order.id,served:true}));row.append(served)});if(!personOrders.length){const ask=el('button','+ Noter la commande');ask.type='button';ask.addEventListener('click',()=>{filter.value='all';search.value=person.name;render();list.scrollIntoView({behavior:'smooth',block:'start'});const details=list.querySelector('details');if(details)details.open=true});row.append(ask)}guests.append(row)});card.append(guests);
    const servedCount=people.flatMap(person=>ordersOf(person)).filter(order=>order.servedAt).length;card.append(el('small',(waiting?waiting+' choix à demander':'Tous les invités ont commandé')+' · '+servedCount+' boisson(s) servie(s)'));summary.append(card);
   });
+  const editing=new Map();if(preserveEditors)for(const card of list.querySelectorAll?.('.drinks-person-card')||[]){if(card.querySelector('details[open]'))editing.set(card.getAttribute('data-person-key'),card)}
   list.replaceChildren();const query=norm(search.value.trim());
   const visible=all.filter(person=>{const personOrders=ordersOf(person),matches=!query||norm(person.name+' '+(person.table||'')+' '+seatLabel(person)).includes(query);return matches&&(filter.value==='all'||(filter.value==='missing'&&!personOrders.length)||(filter.value==='pending'&&personOrders.some(order=>!order.servedAt))||(filter.value==='served'&&personOrders.length&&personOrders.every(order=>order.servedAt)))});
   if(!visible.length)list.append(el('p','Aucune personne dans cette liste.','drinks-empty'));
   visible.sort((a,b)=>Number(!!ordersOf(a).length)-Number(!!ordersOf(b).length)||a.name.localeCompare(b.name,'fr')).forEach(person=>{
+   const personKey=person.id+':'+person.person;if(editing.has(personKey)){list.append(editing.get(personKey));return}
    const personOrders=ordersOf(person),card=el('article',undefined,'drinks-person-card'),main=el('div',undefined,'drinks-person-main');
+   card.setAttribute('data-person-key',personKey);
    const placement=el('div',undefined,'drinks-person-placement');placement.append(el('span',person.table?'Table '+person.table:'Table non attribuée'),el('strong',seatLabel(person)));
    main.append(el('h4',person.name),placement);
    const orderList=el('div',undefined,'drinks-person-orders');
@@ -59,13 +62,14 @@
    details.append(form);controls.append(details);card.append(controls);list.append(card);
   });
  }
- async function load(quiet=false){if(loading||busy)return;loading=true;if(!quiet)status.textContent='Actualisation…';try{data=await request('/api/staff/drinks');render();status.textContent='Mis à jour à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+'.'}catch(error){status.textContent=error.message||'Impossible de charger les boissons.'}finally{loading=false}}
+ async function load(quiet=false){if(loading||busy)return;loading=true;const requestRevision=revision;if(!quiet)status.textContent='Actualisation…';try{const result=await request('/api/staff/drinks');if(requestRevision!==revision)return;data=result;render({preserveEditors:quiet});status.textContent='Mis à jour à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+'.'}catch(error){status.textContent=error.message||'Impossible de charger les boissons.'}finally{loading=false}}
  async function update(url,method,body){if(busy)return;busy=true;status.textContent='Enregistrement…';try{await request(url,method,body);busy=false;await load()}catch(error){busy=false;status.textContent=error.message||'Impossible d’enregistrer.';if(error.message.includes('Actualisez'))await load()}}
  accessButton.addEventListener('click',async()=>{if(!data||busy)return;const open=data.orderingOpen===false;busy=true;renderAccess();status.textContent=open?'Réouverture des commandes…':'Fermeture des commandes…';try{const result=await request('/api/staff/drinks/access','PUT',{open});data.orderingOpen=result.orderingOpen;render();status.textContent=open?'Les invités peuvent de nouveau commander.':'Commandes invitées fermées. Les commandes déjà reçues restent visibles.'}catch(error){status.textContent=error.message||'Impossible de modifier les commandes.'}finally{busy=false;renderAccess()}});
  inventoryForm.addEventListener('submit',async event=>{event.preventDefault();if(busy)return;const items=[];for(const control of inventoryControls){const raw=String(control.quantity.value).trim(),quantity=raw===''?null:Number(raw);if(quantity!==null&&(!Number.isInteger(quantity)||quantity<0)){inventoryStatus.textContent='Les quantités doivent être des nombres entiers positifs.';return}items.push({drink:control.item.label,available:!!control.toggle.checked,quantity})}busy=true;inventoryStatus.textContent='Enregistrement du stock…';try{const result=await request('/api/staff/drinks/inventory','PUT',{items});data.menu=result.menu;render();inventoryStatus.textContent='Stock enregistré. Les choix invités sont déjà à jour.'}catch(error){inventoryStatus.textContent=error.message||'Impossible d’enregistrer le stock.'}finally{busy=false}});
  $('#drinks-refresh').addEventListener('click',()=>load());filter.addEventListener('change',render);search.addEventListener('input',render);
  document.querySelector('[data-tab="drinks"]').addEventListener('click',()=>load());
- const canRefresh=()=>!panel.hidden&&!panel.querySelector('details[open]');
+ document.addEventListener('wedding:guest-deleted',event=>{revision++;if(data){data.people=data.people.filter(person=>person.id!==event.detail.id);render({preserveEditors:true})}});
+ const canRefresh=()=>!panel.hidden;
  setInterval(()=>{if(document.visibilityState!=='hidden'&&canRefresh())load(true)},15000);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&canRefresh())load(true)});
 })();

@@ -77,7 +77,7 @@ function renderGuests(){
   if(role==='admin'){
    if(!g.revoked){td.append(action('Copier le lien',()=>copyInvitation(g)));const whatsapp=action('WhatsApp',()=>shareInvitation(g));if(g.highlightWhatsapp){whatsapp.classList.add('whatsapp-highlight');whatsapp.setAttribute('aria-label','WhatsApp : invitation de la nouvelle liste à envoyer manuellement')}td.append(whatsapp)}
    if(!g.revoked)td.append(action('Modifier',()=>openGuestEditor(g)));
-   td.append(action('Supprimer',async()=>{if(!confirm('Supprimer '+g.name+' ? Son invitation, son pass et son mot dans le livre d’or seront supprimés.'))return;try{await api('/api/admin/guest',{method:'DELETE',body:JSON.stringify({id:g.id})});showMessage('Invité supprimé.');await refresh()}catch(e){showMessage(e.message)}}));
+   td.append(action('Supprimer',async()=>{if(!confirm('Supprimer '+g.name+' ? Son invitation, son pass, ses commandes et son mot dans le livre d’or seront supprimés.'))return;try{await api('/api/admin/guest',{method:'DELETE',body:JSON.stringify({id:g.id})});document.dispatchEvent(new CustomEvent('wedding:guest-deleted',{detail:{id:g.id}}));showMessage('Invité supprimé.');await refresh()}catch(e){showMessage(e.message)}}));
    if(g.arrivedAt)td.append(action('Annuler arrivée',async()=>{const reason=prompt('Motif obligatoire pour annuler cette arrivée :');if(!reason)return;try{await api('/api/admin/undo-checkin',{method:'POST',body:JSON.stringify({id:g.id,reason})});showMessage('Arrivée annulée et enregistrée dans le journal.');await refresh()}catch(e){showMessage(e.message)}}));
    if(!g.revoked)td.append(action('Révoquer',async()=>{if(!confirm('Révoquer cette invitation et son pass ?'))return;await api('/api/admin/revoke',{method:'POST',body:JSON.stringify({id:g.id})});showMessage('Invitation révoquée.');await refresh()}));
   }tr.append(td);tbody.append(tr)
@@ -101,7 +101,7 @@ $('#show-whatsapp-guests').addEventListener('click',()=>{const filter=$('#guest-
 $('#search').addEventListener('input',renderGuests);$('#guest-filter').addEventListener('change',renderGuests);$('#guest-table-filter').addEventListener('change',renderGuests);
 let arrivalGuest=null;
 function showArrivalResult(g,alreadyArrived=false,preview=false,forcePlan=false){
- arrivalGuest=g;$('#arrival-result').hidden=false;$('#arrival-result').classList.remove('arrival-error');
+ arrivalGuest=g;$('#arrival-result').hidden=false;$('#arrival-result').classList.remove('arrival-error');$('#arrival-result').classList.toggle('protocol-result',role==='staff');
  $('#arrival-title').textContent=preview?'Fiche de l’invité':alreadyArrived?'Arrivée déjà enregistrée':'Bienvenue, arrivée enregistrée';
  $('#arrival-name').textContent=guestName(g)+(g.partnerName?' · 2 personnes':'');
  $('#arrival-table').textContent=g.table||'À attribuer';$('#arrival-seat').textContent=g.table&&g.seat?(g.partnerName?g.seat+' & '+(g.partnerSeat||'—'):String(g.seat)):'—';
@@ -113,7 +113,7 @@ function showArrivalResult(g,alreadyArrived=false,preview=false,forcePlan=false)
  window.updateProtocolPlan?.(g,preview||forcePlan);
  $('#arrival-result').scrollIntoView?.({behavior:'smooth',block:'nearest'});
 }
-function showArrivalError(message){arrivalGuest=null;window.updateProtocolPlan?.(null);$('#arrival-result').hidden=false;$('#arrival-result').classList.add('arrival-error');$('#arrival-title').textContent='Pass non validé';$('#arrival-name').textContent='';$('#arrival-table').textContent='—';$('#arrival-seat').textContent='—';$('#arrival-status').textContent=message;$('#arrival-rsvp').textContent='';$('#arrival-confirm').hidden=true;$('#arrival-seated').hidden=true;$('#arrival-undo').hidden=true}
+function showArrivalError(message){arrivalGuest=null;window.updateProtocolPlan?.(null);$('#arrival-result').hidden=false;$('#arrival-result').classList.add('arrival-error');$('#arrival-result').classList.toggle('protocol-result',role==='staff');$('#arrival-title').textContent='Pass non validé';$('#arrival-name').textContent='';$('#arrival-table').textContent='—';$('#arrival-seat').textContent='—';$('#arrival-status').textContent=message;$('#arrival-rsvp').textContent='';$('#arrival-confirm').hidden=true;$('#arrival-seated').hidden=true;$('#arrival-undo').hidden=true}
 async function checkin(g,ask=true){
  if(ask&&!confirm('Confirmer l’arrivée de '+g.name+' ?'))return;
  try{const arrived=await api('/api/staff/checkin',{method:'POST',body:JSON.stringify({id:g.id})});showArrivalResult(arrived,false,false,!ask);showMessage('Arrivée enregistrée pour '+arrived.name+'.');try{await refresh()}catch{showMessage('Arrivée enregistrée. Actualisez la liste pour la mettre à jour.')}}

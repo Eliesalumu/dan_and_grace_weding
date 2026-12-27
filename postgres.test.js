@@ -40,6 +40,8 @@ test('PostgreSQL conserve les invitations, messages et états entre deux démarr
   assert.equal((await call(base,'/api/admin/guest',json('PUT',{id:invite.guest.id,name:'Nom corrigé',table:'France',seat:6},admin))).status,200);
   const changed=await (await call(base,'/api/me',{headers:guest})).json();assert.equal(changed.guest.name,'Nom corrigé');assert.equal(changed.guest.seatedAt,null);
   assert.equal((await call(base,'/api/admin/guest',json('DELETE',{id:invite.guest.id},admin))).status,200);
+  assert.equal(Number((await memory.query('SELECT count(*) AS n FROM drink_orders WHERE guest_id=$1',[invite.guest.id])).rows[0].n),0);
+  assert.equal(Number((await memory.query('SELECT count(*) AS n FROM guestbook WHERE guest_id=$1',[invite.guest.id])).rows[0].n),0);
   assert.equal((await call(base,'/api/me',{headers:guest})).status,401);
  }finally{if(server)await stop();await memory.close();database.createDatabase=original;delete process.env.DATABASE_URL}
 });

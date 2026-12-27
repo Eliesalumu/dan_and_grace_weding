@@ -19,6 +19,17 @@ function createDatabase({url,filename,pool}={}){
    async all(...args){return postgres?(await query(sql,args)).rows:connection.prepare(sql).all(...args)},
    async run(...args){return postgres?{changes:(await query(sql,args)).rowCount}:connection.prepare(sql).run(...args)}
   }},
+  async deleteGuest(id){
+   const tables=['drink_orders','drink_choices','guestbook','invitation_visits'];
+   if(!postgres){
+    connection.exec('BEGIN IMMEDIATE');
+    try{for(const table of tables)connection.prepare('DELETE FROM '+table+' WHERE guest_id=?').run(id);const result=connection.prepare('DELETE FROM guests WHERE id=?').run(id);connection.exec('COMMIT');return {changes:result.changes}}
+    catch(error){connection.exec('ROLLBACK');throw error}
+   }
+   const client=connection.connect?await connection.connect():connection;
+   try{await client.query('BEGIN');for(const table of tables)await client.query('DELETE FROM '+table+' WHERE guest_id=$1',[id]);const result=await client.query('DELETE FROM guests WHERE id=$1',[id]);await client.query('COMMIT');return {changes:result.rowCount}}
+   catch(error){await client.query('ROLLBACK');throw error}finally{if(client!==connection)client.release()}
+  },
   async close(){if(postgres)await connection.end();else connection.close()}
  };
 }
