@@ -112,3 +112,12 @@ test('l’administration identifie et filtre les invitations actives sans table'
  ui.elements.get('#search').value='claire';ui.elements.get('#search').input();assert.equal(ui.elements.get('#guest-rows').children.length,1);assert.equal(ui.elements.get('#guest-rows').children[0].children[0].textContent,'Claire');
  card=ui.elements.get('#invitation-overview').children[3];card.click();assert.equal(ui.elements.get('#guest-filter').value,'all');assert.equal(ui.elements.get('#guest-rows').children.length,4);
 });
+test('le filtre par table se combine avec la recherche et les réponses',async()=>{
+ const ui=setup('',{},{role:'admin',guests:[{id:'1',name:'Alice',rsvp:'confirmed',table:'RDC',seat:4},{id:'2',name:'Bruno',rsvp:'pending',table:'France',seat:2},{id:'3',name:'Carine',rsvp:'confirmed',table:'rdc',seat:1},{id:'4',name:'Diane',rsvp:'pending',table:null}]});
+ const form=ui.elements.get('#login');ui.elements.get('#guest-filter').value='all';await form.submit({preventDefault(){},currentTarget:form});
+ const table=ui.elements.get('#guest-table-filter');assert.deepEqual(table.children.map(option=>option.textContent),['Toutes les tables','France','RDC']);
+ table.value='rdc';table.change();assert.deepEqual(ui.elements.get('#guest-rows').children.map(row=>row.children[0].textContent),['Carine','Alice']);
+ ui.elements.get('#search').value='alice';ui.elements.get('#search').input();assert.equal(ui.elements.get('#guest-rows').children.length,1);assert.equal(ui.elements.get('#guest-rows').children[0].children[0].textContent,'Alice');
+ ui.elements.get('#search').value='';ui.elements.get('#guest-filter').value='pending';ui.elements.get('#guest-filter').change();assert.equal(ui.elements.get('#guest-rows').children[0].children[0].textContent,'Aucun invité trouvé.');
+ ui.elements.get('#invitation-overview').children[3].click();assert.equal(table.value,'');assert.equal(ui.elements.get('#guest-filter').value,'unassigned');assert.equal(ui.elements.get('#guest-rows').children[0].children[0].textContent,'Diane');
+});

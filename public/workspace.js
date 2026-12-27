@@ -38,7 +38,7 @@ function node(tag,text,cls){const el=document.createElement(tag);el.textContent=
 function action(label,fn){const b=node('button',label);b.type='button';b.addEventListener('click',fn);return b}
 function showMessage(text){$('#guest-message').textContent=text}
 async function refresh(){
- guests=await api('/api/staff/guests');if(role==='admin'){try{visitData=await api('/api/admin/visits')}catch{visitData=null}}renderStats();renderGuests();
+ guests=await api('/api/staff/guests');if(role==='admin'){try{visitData=await api('/api/admin/visits')}catch{visitData=null}}renderTableFilter();renderStats();renderGuests();
 }
 let experienceOpen=false;
 async function loadExperience(){try{const state=await api('/api/admin/experience');experienceOpen=state.open;renderExperience()}catch(error){$('#experience-status').textContent=error.message;$('#experience-toggle').disabled=true}}
@@ -46,16 +46,25 @@ function renderExperience(){$('#experience-status').textContent=experienceOpen?'
 $('#experience-toggle').addEventListener('click',async()=>{const button=$('#experience-toggle');button.disabled=true;try{const state=await api('/api/admin/experience',{method:'PUT',body:JSON.stringify({open:!experienceOpen})});experienceOpen=state.open;renderExperience()}catch(error){$('#experience-status').textContent=error.message||'Impossible de modifier l’affichage.';button.disabled=false}});
 function renderStats(){const container=$('#stats');container.hidden=role==='admin';container.replaceChildren();if(role==='admin')return;const count=items=>items.reduce((n,g)=>n+(g.guestCount||1),0),active=guests.filter(g=>!g.revoked);const values=[['PERSONNES',count(active)],['PERSONNES CONFIRMÉES',count(active.filter(g=>g.rsvp==='confirmed'))],['PERSONNES ARRIVÉES',count(active.filter(g=>g.arrivedAt))],['PERSONNES INSTALLÉES',count(active.filter(g=>g.seatedAt))],['PERSONNES SANS TABLE',count(active.filter(g=>!g.table))]];values.forEach(([label,value])=>{const card=node('div','','stat');card.append(node('span',label),node('strong',String(value)));container.append(card)})}
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const guestTableKey=name=>String(name||'').normalize('NFC').toLocaleLowerCase('fr');
+function renderTableFilter(){
+ const select=$('#guest-table-filter'),previous=select.value,names=new Map();
+ guests.forEach(g=>{if(g.table&&!names.has(guestTableKey(g.table)))names.set(guestTableKey(g.table),g.table)});
+ const all=node('option','Toutes les tables');all.value='';select.replaceChildren(all);
+ [...names.entries()].sort((a,b)=>a[1].localeCompare(b[1],'fr',{numeric:true})).forEach(([key,name])=>{const option=node('option',name);option.value=key;select.append(option)});
+ select.value=names.has(previous)?previous:'';
+}
 function renderGuests(){
  const q=norm($('#search').value.trim());const tbody=$('#guest-rows');tbody.replaceChildren();
- const filter=$('#guest-filter').value,visits=new Map((visitData?.visits||[]).map(v=>[v.guest_id,v]));const visited=v=>!!(v?.views||v?.opens);
+ const filter=$('#guest-filter').value,selectedTable=$('#guest-table-filter').value,visits=new Map((visitData?.visits||[]).map(v=>[v.guest_id,v]));const visited=v=>!!(v?.views||v?.opens);
  const filtered=guests.filter(g=>{
-  if(!norm(guestName(g)).includes(q))return false;
+  if(!norm(guestName(g)).includes(q)||(selectedTable&&guestTableKey(g.table)!==selectedTable))return false;
   if(filter==='all')return true;
   if(g.revoked)return false;
   const v=visits.get(g.id);
   return filter==='active'||(filter==='unassigned'&&!g.table)||(filter==='couple'&&!!g.partnerName)||(filter==='individual'&&!g.partnerName)||(filter==='highlighted'&&g.highlightWhatsapp)||(['confirmed','pending','declined'].includes(filter)&&g.rsvp===filter)||(filter==='viewed'&&visitData&&visited(v))||(filter==='opened'&&visitData&&v?.opens)||(filter==='unviewed'&&visitData&&!visited(v));
  });
+ if(selectedTable)filtered.sort((a,b)=>(a.seat||Infinity)-(b.seat||Infinity)||guestName(a).localeCompare(guestName(b),'fr'));
  $('#whatsapp-guest-count').textContent='('+guests.filter(g=>g.highlightWhatsapp&&!g.revoked).length+')';$('#show-whatsapp-guests').setAttribute('aria-pressed',String(filter==='highlighted'));$('#visit-summary').textContent=filtered.length+' invitation'+(filtered.length===1?'':'s')+' affichée'+(filtered.length===1?'':'s')+'.';
  if(role==='admin')renderGuestOverview(filter,visits,visited);
  filtered.forEach(g=>{
@@ -83,12 +92,12 @@ function renderGuestOverview(filter,visits,visited){
  ]],['#visit-overview',[
   ['viewed','Lien consulté',visitData?count(g=>visited(visits.get(g.id))):null],['opened','Portes ouvertes',visitData?count(g=>!!visits.get(g.id)?.opens):null],['unviewed','Lien pas encore consulté',visitData?count(g=>!visited(visits.get(g.id))):null]
  ]]];
- for(const [selector,items] of groups){const container=$(selector);container.replaceChildren();for(const [value,label,total,detail] of items){const button=node('button','','guest-overview-card'+(value==='unassigned'?' guest-overview-unassigned':''));button.type='button';button.disabled=total===null;button.setAttribute('aria-pressed',String(filter===value));button.append(node('strong',total===null?'—':String(total)),node('span',label));if(detail)button.append(node('small',detail));button.addEventListener('click',()=>{$('#search').value='';$('#guest-filter').value=filter===value?'all':value;renderGuests();$('#guest-filter').scrollIntoView?.({behavior:'smooth',block:'nearest'})});container.append(button)}}
+ for(const [selector,items] of groups){const container=$(selector);container.replaceChildren();for(const [value,label,total,detail] of items){const button=node('button','','guest-overview-card'+(value==='unassigned'?' guest-overview-unassigned':''));button.type='button';button.disabled=total===null;button.setAttribute('aria-pressed',String(filter===value));button.append(node('strong',total===null?'—':String(total)),node('span',label));if(detail)button.append(node('small',detail));button.addEventListener('click',()=>{$('#search').value='';$('#guest-table-filter').value='';$('#guest-filter').value=filter===value?'all':value;renderGuests();$('#guest-filter').scrollIntoView?.({behavior:'smooth',block:'nearest'})});container.append(button)}}
  $('#overview-arrival').textContent='Accueil : '+people(active.filter(g=>g.arrivedAt))+' personne(s) arrivée(s) · '+people(active.filter(g=>g.seatedAt))+' installée(s) · '+people(active.filter(g=>!g.table))+' sans table.';
  $('#visit-overview-note').textContent=visitData?'Le lien a été consulté lorsque la page a chargé. Les portes sont ouvertes lorsque l’invité les a fait glisser. Une même invitation peut apparaître dans les deux chiffres.':'Suivi des consultations indisponible. Actualisez la page pour réessayer.';
 }
-$('#show-whatsapp-guests').addEventListener('click',()=>{const filter=$('#guest-filter');filter.value=filter.value==='highlighted'?'all':'highlighted';$('#search').value='';renderGuests()});
-$('#search').addEventListener('input',renderGuests);$('#guest-filter').addEventListener('change',renderGuests);
+$('#show-whatsapp-guests').addEventListener('click',()=>{const filter=$('#guest-filter');filter.value=filter.value==='highlighted'?'all':'highlighted';$('#search').value='';$('#guest-table-filter').value='';renderGuests()});
+$('#search').addEventListener('input',renderGuests);$('#guest-filter').addEventListener('change',renderGuests);$('#guest-table-filter').addEventListener('change',renderGuests);
 let arrivalGuest=null;
 function showArrivalResult(g,alreadyArrived=false){
  arrivalGuest=g;$('#arrival-result').hidden=false;$('#arrival-result').classList.remove('arrival-error');
