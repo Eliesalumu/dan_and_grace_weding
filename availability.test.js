@@ -9,6 +9,7 @@ test('les places disponibles refl\u00e8tent les attributions, suppressions et co
  const json=(method,data,headers={})=>({method,headers,body:JSON.stringify(data)});
  const login=async(role,password)=>{const r=await call('/api/login',json('POST',{role,password}));return {Cookie:r.headers.get('set-cookie').split(';')[0]}};
  const admin=await login('admin','admin-demo'),staff=await login('staff','protocole-demo');
+ assert.equal((await call('/api/staff/floorplan')).status,401);const staffPlan=await call('/api/staff/floorplan',{headers:staff});assert.equal(staffPlan.status,200);assert.ok((await staffPlan.json()).tables.some(t=>t.name==='RDC'));
  assert.equal((await call('/api/admin/tables/availability')).status,401);assert.equal((await call('/api/admin/tables/availability',{headers:staff})).status,403);
  assert.equal((await call('/api/admin/tables',json('POST',{name:'Perle',capacity:2},admin))).status,201);
  const list=async()=>await (await call('/api/admin/tables/availability',{headers:admin})).json();

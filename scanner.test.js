@@ -121,3 +121,14 @@ test('le filtre par table se combine avec la recherche et les réponses',async()
  ui.elements.get('#search').value='';ui.elements.get('#guest-filter').value='pending';ui.elements.get('#guest-filter').change();assert.equal(ui.elements.get('#guest-rows').children[0].children[0].textContent,'Aucun invité trouvé.');
  ui.elements.get('#invitation-overview').children[3].click();assert.equal(table.value,'');assert.equal(ui.elements.get('#guest-filter').value,'unassigned');assert.equal(ui.elements.get('#guest-rows').children[0].children[0].textContent,'Diane');
 });
+test('le protocole consulte la fiche avant de confirmer une arrivée',async()=>{
+ const ui=setup('',{},{guests:[{id:'guest-1',name:'Camille',partnerName:'Alex',partnerSeat:4,table:'Jasmin',seat:3,rsvp:'confirmed'}]});
+ ui.elements.get('#guest-filter').value='all';const form=ui.elements.get('#login');await form.submit({preventDefault(){},currentTarget:form});
+ const actions=ui.elements.get('#guest-rows').children[0].children[4];assert.equal(actions.children.length,1);assert.equal(actions.children[0].textContent,'Voir la fiche');actions.children[0].click();
+ assert.equal(ui.elements.get('#arrival-title').textContent,'Fiche de l’invité');assert.equal(ui.elements.get('#arrival-table').textContent,'Jasmin');assert.equal(ui.elements.get('#arrival-seat').textContent,'3 & 4');assert.equal(ui.elements.get('#arrival-confirm').hidden,false);assert.equal(ui.elements.get('#arrival-seated').hidden,true);assert.equal(ui.elements.get('#arrival-undo').hidden,true);assert.equal(ui.calls.some(call=>call.url==='/api/staff/checkin'),false);
+ await ui.elements.get('#arrival-confirm').click();assert.equal(ui.calls.filter(call=>call.url==='/api/staff/checkin').length,1);assert.equal(ui.elements.get('#arrival-confirm').hidden,true);assert.equal(ui.elements.get('#arrival-seated').hidden,false);
+});
+test('une invitation révoquée reste consultable sans action d’arrivée',async()=>{
+ const ui=setup('',{},{guests:[{id:'1',name:'Léa',revoked:true,rsvp:'pending'}]});ui.elements.get('#guest-filter').value='all';const form=ui.elements.get('#login');await form.submit({preventDefault(){},currentTarget:form});
+ ui.elements.get('#guest-rows').children[0].children[4].children[0].click();assert.match(ui.elements.get('#arrival-status').textContent,/révoquée/);assert.equal(ui.elements.get('#arrival-confirm').hidden,true);assert.equal(ui.elements.get('#arrival-seated').hidden,true);assert.equal(ui.elements.get('#arrival-undo').hidden,true);
+});

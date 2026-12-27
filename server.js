@@ -366,6 +366,7 @@ const server = http.createServer(async (req,res)=>{
     const q=normalize(url.searchParams.get('q'));const all=await db.prepare('SELECT * FROM guests ORDER BY name').all();
     return send(res,200,all.filter(g=>!q||normalize(g.name).includes(q)).map(publicGuest));
    }
+   if(route==='/api/staff/floorplan' && method==='GET')return send(res,200,{tables:await db.prepare('SELECT * FROM floor_tables ORDER BY name').all()});
    if(route==='/api/staff/drinks' && method==='GET'){
     const guests=await db.prepare('SELECT * FROM guests WHERE revoked=0 AND (arrived_at IS NOT NULL OR EXISTS (SELECT 1 FROM drink_orders WHERE drink_orders.guest_id=guests.id)) ORDER BY table_name,name').all();
     const orders=await db.prepare('SELECT * FROM drink_orders ORDER BY ordered_at,id').all();

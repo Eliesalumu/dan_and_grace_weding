@@ -67,8 +67,8 @@ test('parcours invité, administration et contrôle des conflits',async()=>{
  assert.equal((await call('/api/recover',json('POST',{name:'Exemple Élie',code:'AMOUR2027'}))).status,200);
  assert.equal((await call('/api/me',{headers:guestHeaders})).status,401);
  const tables=await (await call('/api/admin/tables',{headers:auth})).json();
- assert.equal(tables.length,31);assert.ok(tables.every(table=>table.capacity===10));assert.ok(tables.some(table=>table.name==='RDC'));assert.ok(tables.some(table=>table.name==='Hollande'));
+ assert.equal(tables.length,31);assert.ok(tables.every(table=>table.capacity===11));assert.ok(tables.some(table=>table.name==='RDC'));assert.ok(tables.some(table=>table.name==='Hollande'));
  const france=tables.find(t=>t.name==='France');
  assert.equal((await call('/api/admin/tables',json('PUT',{...france,capacity:1},auth))).status,409);
- assert.equal((await call('/api/admin/guests',json('POST',{name:'Autre Exemple',table:'France',seat:11},auth))).status,400);
+ assert.equal((await call('/api/admin/guests',json('POST',{name:'Autre Exemple',table:'France',seat:12},auth))).status,400);
 });
