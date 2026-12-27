@@ -1,15 +1,16 @@
 (()=>{
  const details=document.querySelector('#arrival-plan-details'),container=document.querySelector('#arrival-plan'),status=document.querySelector('#arrival-plan-status');
- let current=null,version=0;
+ let current=null,version=0,loading=false;
  const key=name=>String(name||'').normalize('NFC').toLocaleLowerCase('fr');
- window.updateProtocolPlan=guest=>{
+ window.updateProtocolPlan=(guest,forceOpen=false)=>{
   const changed=!current||!guest||current.id!==guest.id||key(current.table)!==key(guest.table);
-  current=guest;if(!changed)return;
-  version++;details.open=false;details.hidden=!guest;container.replaceChildren();status.textContent='';
+  current=guest;
+  if(changed){version++;loading=false;details.hidden=!guest;container.replaceChildren();status.textContent='';if(!guest){details.open=false;return}}
+  if(changed||forceOpen){details.open=true;if(changed||!container.hasChildNodes())loadPlan()}
  };
- details.addEventListener('toggle',async()=>{
-  if(!details.open||!current)return;
-  const guest=current,request=++version;status.textContent='Chargement du plan…';container.replaceChildren();
+ async function loadPlan(){
+  if(!details.open||!current||loading)return;
+  const guest=current,request=++version;loading=true;status.textContent='Chargement du plan…';container.replaceChildren();
   try{
    const [plan,response]=await Promise.all([api('/api/staff/floorplan'),fetch('/plan-salle.svg?v=room-plan-1')]);if(!response.ok)throw Error();
    const svg=new DOMParser().parseFromString(await response.text(),'image/svg+xml').documentElement;
@@ -35,5 +36,7 @@
    if(request!==version||!details.open)return;
    container.replaceChildren(document.importNode(svg,true));status.textContent=!guest.table?'Aucune table attribuée pour le moment.':found?'Table '+guest.table+' indiquée sur le plan.':'Table '+guest.table+' non localisée sur le plan : contactez l’organisation.';
   }catch{if(request===version)status.textContent='Plan indisponible. Refermez puis rouvrez pour réessayer.'}
- });
+  finally{if(request===version)loading=false}
+ }
+ details.addEventListener('toggle',()=>{if(details.open&&!container.hasChildNodes())loadPlan()});
 })();

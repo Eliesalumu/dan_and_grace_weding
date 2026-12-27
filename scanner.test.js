@@ -13,14 +13,15 @@ function setup(hash='',guestOverride={},options={}){
  context.DOMParser=class{parseFromString(){return {documentElement:el()}}};context.document.adoptNode=node=>node;
  const originalFetch=context.fetch;context.fetch=async(...args)=>args[0].startsWith('/plan-salle.svg')?{ok:true,text:async()=>'<svg></svg>'}:originalFetch(...args);
  vm.runInNewContext(fs.readFileSync('public/workspace.js','utf8')+'\nthis.testLoadTables=loadTableOptions;',context);
- return {elements,calls,frames,loadTables:context.testLoadTables,stopped:()=>stopped};
+ return {elements,calls,frames,window:context.window,loadTables:context.testLoadTables,stopped:()=>stopped};
 }
 test('le scanner lit et confirme un pass sans BarcodeDetector',async()=>{
- const ui=setup();await ui.elements.get('#scan-open').click();assert.equal(ui.elements.get('#scanner').hidden,false);
+ const ui=setup(),plans=[];ui.window.updateProtocolPlan=(guest,open)=>plans.push({guest,open});await ui.elements.get('#scan-open').click();assert.equal(ui.elements.get('#scanner').hidden,false);
  ui.frames[0](200);await new Promise(resolve=>setImmediate(resolve));
  assert.equal(ui.stopped(),1);assert.equal(ui.elements.get('#scanner').hidden,true);
  assert.equal(JSON.parse(ui.calls.find(x=>x.url==='/api/staff/resolve').options.body).token,'code-valid');
  assert.equal(JSON.parse(ui.calls.find(x=>x.url==='/api/staff/checkin').options.body).id,'guest-1');
+ assert.equal(plans[0].open,true);assert.equal(plans[0].guest.table,'Jasmin');
  assert.equal(ui.elements.get('#arrival-name').textContent,'Camille');assert.equal(ui.elements.get('#arrival-table').textContent,'Jasmin');assert.equal(ui.elements.get('#arrival-seat').textContent,'3');
  await ui.elements.get('#arrival-seated').click();assert.equal(ui.elements.get('#arrival-title').textContent,'Invité installé');
 });
@@ -122,10 +123,10 @@ test('le filtre par table se combine avec la recherche et les réponses',async()
  ui.elements.get('#invitation-overview').children[3].click();assert.equal(table.value,'');assert.equal(ui.elements.get('#guest-filter').value,'unassigned');assert.equal(ui.elements.get('#guest-rows').children[0].children[0].textContent,'Diane');
 });
 test('le protocole consulte la fiche avant de confirmer une arrivée',async()=>{
- const ui=setup('',{},{guests:[{id:'guest-1',name:'Camille',partnerName:'Alex',partnerSeat:4,table:'Jasmin',seat:3,rsvp:'confirmed'}]});
+ const ui=setup('',{},{guests:[{id:'guest-1',name:'Camille',partnerName:'Alex',partnerSeat:4,table:'Jasmin',seat:3,rsvp:'confirmed'}]}),plans=[];ui.window.updateProtocolPlan=(guest,open)=>plans.push({guest,open});
  ui.elements.get('#guest-filter').value='all';const form=ui.elements.get('#login');await form.submit({preventDefault(){},currentTarget:form});
  const actions=ui.elements.get('#guest-rows').children[0].children[4];assert.equal(actions.children.length,1);assert.equal(actions.children[0].textContent,'Voir la fiche');actions.children[0].click();
- assert.equal(ui.elements.get('#arrival-title').textContent,'Fiche de l’invité');assert.equal(ui.elements.get('#arrival-table').textContent,'Jasmin');assert.equal(ui.elements.get('#arrival-seat').textContent,'3 & 4');assert.equal(ui.elements.get('#arrival-confirm').hidden,false);assert.equal(ui.elements.get('#arrival-seated').hidden,true);assert.equal(ui.elements.get('#arrival-undo').hidden,true);assert.equal(ui.calls.some(call=>call.url==='/api/staff/checkin'),false);
+ assert.equal(ui.elements.get('#arrival-title').textContent,'Fiche de l’invité');assert.equal(plans[0].open,true);assert.equal(ui.elements.get('#arrival-table').textContent,'Jasmin');assert.equal(ui.elements.get('#arrival-seat').textContent,'3 & 4');assert.equal(ui.elements.get('#arrival-confirm').hidden,false);assert.equal(ui.elements.get('#arrival-seated').hidden,true);assert.equal(ui.elements.get('#arrival-undo').hidden,true);assert.equal(ui.calls.some(call=>call.url==='/api/staff/checkin'),false);
  await ui.elements.get('#arrival-confirm').click();assert.equal(ui.calls.filter(call=>call.url==='/api/staff/checkin').length,1);assert.equal(ui.elements.get('#arrival-confirm').hidden,true);assert.equal(ui.elements.get('#arrival-seated').hidden,false);
 });
 test('une invitation révoquée reste consultable sans action d’arrivée',async()=>{

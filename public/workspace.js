@@ -100,7 +100,7 @@ function renderGuestOverview(filter,visits,visited){
 $('#show-whatsapp-guests').addEventListener('click',()=>{const filter=$('#guest-filter');filter.value=filter.value==='highlighted'?'all':'highlighted';$('#search').value='';$('#guest-table-filter').value='';renderGuests()});
 $('#search').addEventListener('input',renderGuests);$('#guest-filter').addEventListener('change',renderGuests);$('#guest-table-filter').addEventListener('change',renderGuests);
 let arrivalGuest=null;
-function showArrivalResult(g,alreadyArrived=false,preview=false){
+function showArrivalResult(g,alreadyArrived=false,preview=false,forcePlan=false){
  arrivalGuest=g;$('#arrival-result').hidden=false;$('#arrival-result').classList.remove('arrival-error');
  $('#arrival-title').textContent=preview?'Fiche de l’invité':alreadyArrived?'Arrivée déjà enregistrée':'Bienvenue, arrivée enregistrée';
  $('#arrival-name').textContent=guestName(g)+(g.partnerName?' · 2 personnes':'');
@@ -110,14 +110,14 @@ function showArrivalResult(g,alreadyArrived=false,preview=false){
  const button=$('#arrival-seated');button.hidden=!!(g.revoked||!g.arrivedAt||g.seatedAt||!g.table||!g.seat||(g.partnerName&&!g.partnerSeat));button.disabled=false;
  $('#arrival-confirm').hidden=!!g.revoked||!!g.arrivedAt;$('#arrival-confirm').disabled=false;
  $('#arrival-undo').hidden=!!g.revoked||!g.arrivedAt;$('#arrival-undo').disabled=false;
- window.updateProtocolPlan?.(g);
+ window.updateProtocolPlan?.(g,preview||forcePlan);
  $('#arrival-result').scrollIntoView?.({behavior:'smooth',block:'nearest'});
 }
 function showArrivalError(message){arrivalGuest=null;window.updateProtocolPlan?.(null);$('#arrival-result').hidden=false;$('#arrival-result').classList.add('arrival-error');$('#arrival-title').textContent='Pass non validé';$('#arrival-name').textContent='';$('#arrival-table').textContent='—';$('#arrival-seat').textContent='—';$('#arrival-status').textContent=message;$('#arrival-rsvp').textContent='';$('#arrival-confirm').hidden=true;$('#arrival-seated').hidden=true;$('#arrival-undo').hidden=true}
 async function checkin(g,ask=true){
  if(ask&&!confirm('Confirmer l’arrivée de '+g.name+' ?'))return;
- try{const arrived=await api('/api/staff/checkin',{method:'POST',body:JSON.stringify({id:g.id})});showArrivalResult(arrived);showMessage('Arrivée enregistrée pour '+arrived.name+'.');try{await refresh()}catch{showMessage('Arrivée enregistrée. Actualisez la liste pour la mettre à jour.')}}
- catch(error){if(error.data?.guest?.arrivedAt){showArrivalResult(error.data.guest,true);showMessage('Cette arrivée avait déjà été enregistrée.')}else{showArrivalError(error.message||'Impossible d’enregistrer l’arrivée.');showMessage(error.message||'Impossible d’enregistrer l’arrivée.')}}
+ try{const arrived=await api('/api/staff/checkin',{method:'POST',body:JSON.stringify({id:g.id})});showArrivalResult(arrived,false,false,!ask);showMessage('Arrivée enregistrée pour '+arrived.name+'.');try{await refresh()}catch{showMessage('Arrivée enregistrée. Actualisez la liste pour la mettre à jour.')}}
+ catch(error){if(error.data?.guest?.arrivedAt){showArrivalResult(error.data.guest,true,false,!ask);showMessage('Cette arrivée avait déjà été enregistrée.')}else{showArrivalError(error.message||'Impossible d’enregistrer l’arrivée.');showMessage(error.message||'Impossible d’enregistrer l’arrivée.')}}
 }
 $('#arrival-confirm').addEventListener('click',async()=>{if(arrivalGuest&&!arrivalGuest.revoked&&!arrivalGuest.arrivedAt)await checkin(arrivalGuest)});
 $('#arrival-close').addEventListener('click',()=>{$('#arrival-result').hidden=true;arrivalGuest=null;window.updateProtocolPlan?.(null)});
@@ -238,7 +238,7 @@ $('#export').addEventListener('click',()=>{const csvCell=x=>'"'+String(x??'').re
 function stopScan(){scanGeneration++;scanning=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('#video').srcObject=null;$('#scanner').hidden=true}
 $('#scan-stop').addEventListener('click',stopScan);
 async function resolvePass(token){
- try{const g=await api('/api/staff/resolve',{method:'POST',body:JSON.stringify({token})});if(g.arrivedAt){showArrivalResult(g,true);showMessage('Cette arrivée avait déjà été enregistrée.');return}await checkin(g,false)}
+ try{const g=await api('/api/staff/resolve',{method:'POST',body:JSON.stringify({token})});if(g.arrivedAt){showArrivalResult(g,true,false,true);showMessage('Cette arrivée avait déjà été enregistrée.');return}await checkin(g,false)}
  catch(error){showArrivalError(error.message||'Pass impossible à vérifier.');showMessage(error.message||'Pass impossible à vérifier.')}
 }
 $('#scan-open').addEventListener('click',async()=>{
